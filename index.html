@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ILoveExcel — Private Data Converter</title><link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'</script>
+<style>
+:root{--bg:#f7f8fa;--sf:#fff;--sf2:#fbfcfd;--tx:#0b1220;--mu:#6b7684;--bd:#e6e9ee;--ac:#4f46e5;--ac2:#eef0ff;--r:12px;--sh:0 1px 2px rgba(16,24,40,.04),0 10px 30px rgba(16,24,40,.07)}
+[data-dark="1"]{--bg:#0b0f17;--sf:#111725;--sf2:#0e1420;--tx:#e8ecf4;--mu:#93a0b4;--bd:#1e2635;--ac:#8b93ff;--ac2:#1a2140}
+*{margin:0;padding:0;box-sizing:border-box}body{font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:14px 6%;background:color-mix(in srgb,var(--sf) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
+@media(max-width:480px){nav{flex-wrap:wrap;padding:10px 12px;gap:6px}.brand{font-size:16px}.sp{display:none}#fb{order:6}.lang-group{margin-right:0;order:5;flex:1 1 auto;justify-content:center}.lang-btn{padding:5px 9px;font-size:11px}.b{height:32px;padding:0 10px;font-size:13px}.b.i{width:32px}}
+.brand{font-weight:800;letter-spacing:-.4px;color:var(--ac);text-decoration:none;font-size:19px}.sp{flex:1}
+.b{height:36px;padding:0 14px;border:1px solid var(--bd);background:var(--sf);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.14s;text-decoration:none;font-size:14px}
+.b:hover{border-color:var(--ac);background:var(--sf2)}.b.p{background:var(--ac);color:#fff;border-color:var(--ac)}.b.i{width:36px;padding:0;justify-content:center}
+.b:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent);border-color:var(--ac)}
+/* Language Toggle */
+.lang-group{display:flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-right:8px}
+.lang-btn{padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;background:var(--sf);border:none;color:var(--mu);transition:.14s}
+.lang-btn:hover{background:var(--sf2)}.lang-btn.active{background:var(--ac);color:#fff}
+header{text-align:center;padding:72px 24px 32px;max-width:760px;margin:0 auto}
+.pill{display:inline-flex;gap:8px;align-items:center;background:var(--ac2);color:var(--ac);padding:6px 14px;border-radius:99px;font-size:12.5px;font-weight:700;margin-bottom:20px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.1;letter-spacing:-1.4px;font-weight:800;margin-bottom:14px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--ac),#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{color:var(--mu);font-size:16.5px}
+main{flex:1;max-width:1120px;margin:0 auto;padding:16px 6% 60px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:18px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:22px;cursor:pointer;transition:all .2s cubic-bezier(.4,0,.2,1);position:relative}
+.card:hover{transform:translateY(-4px) scale(1.01);box-shadow:var(--sh);border-color:var(--ac)}
+.ic{width:42px;height:42px;border-radius:11px;background:var(--ac2);color:var(--ac);display:grid;place-items:center;font-size:19px;margin-bottom:14px}
+.card h3{font-size:15.5px;margin-bottom:6px}.card p{font-size:13.5px;color:var(--mu)}
+.tag{position:absolute;top:16px;right:16px;font-size:10px;font-weight:800;letter-spacing:.5px;background:var(--ac);color:#fff;padding:3px 8px;border-radius:6px}
+.zone{display:none;background:var(--sf);border:1.5px dashed var(--bd);border-radius:16px;padding:44px 28px;text-align:center;max-width:760px;margin:0 auto;transition:.2s}
+.zone.on{display:block;animation:fadeIn .3s ease}.zone.hot{border-color:var(--ac);background:var(--ac2)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.opts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.opts label{font-size:12.5px;color:var(--mu);display:flex;flex-direction:column;gap:6px;text-align:left}
+input,select,textarea{font-size:16px;height:36px;padding:0 10px;border:1px solid var(--bd);background:var(--sf);border-radius:10px;outline:none}textarea{height:auto;padding:10px}
+.pv{margin-top:20px;overflow:auto;max-height:280px;border:1px solid var(--bd);border-radius:10px;display:none}
+.pv table{border-collapse:collapse;font-size:12px;width:100%}.pv td,.pv th{border-bottom:1px solid var(--bd);padding:6px 10px;white-space:nowrap;text-align:left}.pv th{background:var(--sf2);position:sticky;top:0}
+.note{font-size:12.5px;color:var(--mu);margin-top:14px}
+.mo{position:fixed;inset:0;background:rgba(8,12,20,.45);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+.mo.on{display:flex;animation:moIn .2s ease}
+@keyframes moIn{from{opacity:0}to{opacity:1}}
+.mo>div{background:var(--sf);border-radius:16px;padding:24px;width:100%;max-width:430px;box-shadow:var(--sh);animation:moScale .25s ease}
+@keyframes moScale{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.fg{margin-bottom:12px}.fg label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px}.fg input,.fg textarea{width:100%}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:99;pointer-events:none}
+.tst{background:var(--tx);color:var(--bg);padding:11px 16px;border-radius:10px;font-size:13px;box-shadow:var(--sh);animation:tstIn .3s ease,tstOut .3s ease 2.9s forwards}
+@keyframes tstIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tstOut{to{transform:translateY(-8px);opacity:0}}
+.spin{width:16px;height:16px;border:2px solid color-mix(in srgb,var(--ac) 25%,transparent);border-top-color:var(--ac);border-radius:50%;display:inline-block;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes sp{to{transform:rotate(360deg)}}
+footer{border-top:1px solid var(--bd);padding:26px 6%;color:var(--mu);font-size:13px;text-align:center;margin-top:auto}
+footer a{color:var(--ac);text-decoration:none}footer a:hover{text-decoration:underline}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<nav>
+  <a class="brand" href="index.html">◆ ILoveExcel</a>
+  <span class="sp"></span>
+  <div class="lang-group" id="langGroup">
+    <button class="lang-btn active" data-lang="id">ID</button>
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="zh">中文</button>
+    <button class="lang-btn" data-lang="ja">JP</button>
+  </div>
+  <a class="b" href="editor.html" data-i18n="nav_editor">Editor</a>
+  <button class="b i" id="dark" aria-label="Toggle theme">◐</button>
+  <button class="b" id="fb" data-i18n="nav_feedback">Feedback</button>
+</nav>
+
+<header id="hero">
+  <div class="pill">🔒 <span data-i18n="hero_badge">Diproses di browser Anda — file tidak pernah diunggah</span></div>
+  <h1 data-i18n-html="hero_title">Semua alat data Anda, <em>tanpa ribet</em></h1>
+  <p data-i18n="hero_sub">Konversi, gabung, bersihkan. Tanpa login, tanpa antrean server, tanpa langganan.</p>
+</header>
+
+<main>
+<div class="grid" id="tools">
+  <div class="card" data-t="pdf2x"><span class="tag" data-i18n="tag_new">BARU</span><div class="ic">▤</div><h3 data-i18n="t_pdf2x">PDF → Excel</h3><p data-i18n="d_pdf2x">Tabel rapi lewat clustering koordinat kolom.</p></div>
+  <div class="card" data-t="x2pdf"><div class="ic">▦</div><h3 data-i18n="t_x2pdf">Excel → PDF</h3><p data-i18n="d_x2pdf">Landscape otomatis, kolom menyesuaikan.</p></div>
+  <div class="card" data-t="x2csv"><div class="ic">≡</div><h3 data-i18n="t_x2csv">Excel → CSV</h3><p data-i18n="d_x2csv">Pilih pemisah & BOM. Kompatibel Coretax/OSS.</p></div>
+  <div class="card" data-t="csv2x"><div class="ic">▩</div><h3 data-i18n="t_csv2x">CSV → Excel</h3><p data-i18n="d_csv2x">Deteksi pemisah otomatis, hasil .xlsx bersih.</p></div>
+  <div class="card" data-t="json2x"><div class="ic">{}</div><h3 data-i18n="t_json2x">JSON → Excel</h3><p data-i18n="d_json2x">Untuk data API, Shopify, atau ekspor aplikasi.</p></div>
+  <div class="card" data-t="x2json"><div class="ic">⇄</div><h3 data-i18n="t_x2json">Excel → JSON</h3><p data-i18n="d_x2json">Ubah baris jadi array objek siap pakai.</p></div>
+  <div class="card" data-t="merge"><div class="ic">⧉</div><h3 data-i18n="t_merge">Gabung file</h3><p data-i18n="d_merge">Union header — kolom beda urutan tetap aman.</p></div>
+  <div class="card" data-t="dedupe"><div class="ic">✧</div><h3 data-i18n="t_dedupe">Hapus duplikat</h3><p data-i18n="d_dedupe">Preview dulu, baru unduh.</p></div>
+  <a class="card" href="editor.html" style="text-decoration:none;color:inherit;display:block"><div class="ic">✎</div><h3 data-i18n="nav_editor">Editor</h3><p data-i18n="d_editor">Spreadsheet online di browser, dengan rumus & pivot.</p></a>
+</div>
+
+<div class="zone" id="zone">
+  <div class="ic" style="margin:0 auto 14px;width:52px;height:52px;font-size:23px">↥</div>
+  <h3 id="zt" style="font-size:18px;margin-bottom:6px" data-i18n="zone_drop">Seret file ke sini</h3>
+  <p class="note" id="zd" data-i18n="zone_or">atau pilih dari perangkat</p>
+  <input type="file" id="file" hidden>
+  <div class="opts" id="opts"></div>
+  <div class="row" style="justify-content:center">
+    <button class="b p" id="pick" data-i18n="btn_pick">Pilih file</button>
+    <button class="b" id="back" data-i18n="btn_back">Kembali</button>
+  </div>
+  <div class="note" id="busy"></div>
+  <div class="pv" id="pv"></div>
+  <div class="row" id="acts" style="justify-content:center;display:none">
+    <button class="b p" id="dl" data-i18n="btn_dl">Unduh hasil</button>
+    <button class="b" id="toEd" data-i18n="btn_toed">Buka di Editor →</button>
+  </div>
+</div>
+</main>
+
+<footer>
+  <span data-i18n="footer_priv">File Anda tidak meninggalkan perangkat ini.</span> · 
+  <a href="editor.html" data-i18n="nav_editor">Editor</a> · 
+  © 2025 ILoveExcel
+</footer>
+
+<div class="mo" id="mFb"><div>
+  <h3 style="margin-bottom:14px" data-i18n="fb_title">Kirim feedback</h3>
+  <form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="fbForm">
+    <input type="hidden" name="form-name" value="feedback"><p style="display:none"><input name="bot-field"></p>
+    <div class="fg"><label data-i18n="fb_name">Nama (opsional)</label><input name="nama"></div>
+    <div class="fg"><label data-i18n="fb_msg">Pesan / request fitur</label><textarea name="pesan" rows="4" required></textarea></div>
+    <div class="row">
+      <button type="button" class="b" id="cFb" data-i18n="btn_cancel">Batal</button>
+      <button class="b p" type="submit" data-i18n="btn_send">Kirim</button>
+    </div>
+  </form>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* ========== i18n SYSTEM (4 Languages) ========== */
+const I18N = {
+  id: {
+    nav_editor:"Editor", nav_feedback:"Feedback",
+    hero_badge:"Diproses di browser Anda — file tidak pernah diunggah",
+    hero_title:"Semua alat data Anda, <em>tanpa ribet</em>",
+    hero_sub:"Konversi, gabung, bersihkan. Tanpa login, tanpa antrean server, tanpa langganan.",
+    tag_new:"BARU",
+    d_editor:"Spreadsheet online di browser, dengan rumus & pivot.",
+    t_pdf2x:"PDF → Excel", d_pdf2x:"Tabel rapi lewat clustering koordinat kolom.",
+    t_x2pdf:"Excel → PDF", d_x2pdf:"Landscape otomatis, kolom menyesuaikan.",
+    t_x2csv:"Excel → CSV", d_x2csv:"Pilih pemisah & BOM. Kompatibel Coretax/OSS.",
+    t_csv2x:"CSV → Excel", d_csv2x:"Deteksi pemisah otomatis, hasil .xlsx bersih.",
+    t_json2x:"JSON → Excel", d_json2x:"Untuk data API, Shopify, atau ekspor aplikasi.",
+    t_x2json:"Excel → JSON", d_x2json:"Ubah baris jadi array objek siap pakai.",
+    t_merge:"Gabung file", d_merge:"Union header — kolom beda urutan tetap aman.",
+    t_dedupe:"Hapus duplikat", d_dedupe:"Preview dulu, baru unduh.",
+    zone_drop:"Seret file ke sini", zone_or:"atau pilih dari perangkat",
+    btn_pick:"Pilih file", btn_back:"Kembali", btn_dl:"Unduh hasil", btn_toed:"Buka di Editor →",
+    footer_priv:"File Anda tidak meninggalkan perangkat ini.",
+    fb_title:"Kirim feedback", fb_name:"Nama (opsional)", fb_msg:"Pesan / request fitur",
+    btn_cancel:"Batal", btn_send:"Kirim",
+    processing:"Memproses…", done:"Selesai — cek preview di bawah",
+    pdf_scanned:"⚠ PDF ini kemungkinan hasil scan (gambar). Butuh OCR — belum didukung.",
+    pdf_pages:"halaman →", failed:"Gagal: ", downloaded:"Terunduh", no_data:"Belum ada data",
+    sep:"Pemisah", bom:"BOM (Excel)", auto:"Deteksi otomatis",
+    comma:"Koma", semi:"Titik koma", tab:"Tab", yes:"Ya", no:"Tidak",
+    trunc_warn:"Data dipotong ke 5000 baris untuk handoff ke editor."
+  },
+  en: {
+    nav_editor:"Editor", nav_feedback:"Feedback",
+    hero_badge:"Processed in your browser — files are never uploaded",
+    hero_title:"All your data tools, <em>hassle-free</em>",
+    hero_sub:"Convert, merge, clean. No login, no server queue, no subscription.",
+    tag_new:"NEW",
+    d_editor:"Online spreadsheet in your browser, with formulas & pivot.",
+    t_pdf2x:"PDF → Excel", d_pdf2x:"Neat tables via column coordinate clustering.",
+    t_x2pdf:"Excel → PDF", d_x2pdf:"Auto landscape, columns fit.",
+    t_x2csv:"Excel → CSV", d_x2csv:"Pick delimiter & BOM. Coretax/OSS compatible.",
+    t_csv2x:"CSV → Excel", d_csv2x:"Auto delimiter detection, clean .xlsx.",
+    t_json2x:"JSON → Excel", d_json2x:"For API, Shopify, or app exports.",
+    t_x2json:"Excel → JSON", d_x2json:"Turn rows into ready-to-use object arrays.",
+    t_merge:"Merge files", d_merge:"Header union — different column order is safe.",
+    t_dedupe:"Remove duplicates", d_dedupe:"Preview first, then download.",
+    zone_drop:"Drop files here", zone_or:"or pick from device",
+    btn_pick:"Choose file", btn_back:"Back", btn_dl:"Download result", btn_toed:"Open in Editor →",
+    footer_priv:"Your files never leave this device.",
+    fb_title:"Send feedback", fb_name:"Name (optional)", fb_msg:"Message / feature request",
+    btn_cancel:"Cancel", btn_send:"Send",
+    processing:"Processing…", done:"Done — check preview below",
+    pdf_scanned:"⚠ This PDF appears scanned (image). Needs OCR — not yet supported.",
+    pdf_pages:"pages →", failed:"Failed: ", downloaded:"Downloaded", no_data:"No data yet",
+    sep:"Delimiter", bom:"BOM (Excel)", auto:"Auto detect",
+    comma:"Comma", semi:"Semicolon", tab:"Tab", yes:"Yes", no:"No",
+    trunc_warn:"Data truncated to 5000 rows for editor handoff."
+  },
+  zh: {
+    nav_editor:"编辑器", nav_feedback:"反馈",
+    hero_badge:"在浏览器中处理 — 文件永远不会上传",
+    hero_title:"您的数据工具，<em>轻松无忧</em>",
+    hero_sub:"转换、合并、清理。无需登录，无需服务器排队，无需订阅。",
+    tag_new:"新",
+    d_editor:"浏览器内在线表格，支持公式和透视表。",
+    t_pdf2x:"PDF → Excel", d_pdf2x:"通过列坐标聚类生成整齐的表格。",
+    t_x2pdf:"Excel → PDF", d_x2pdf:"自动横向布局，列自适应。",
+    t_x2csv:"Excel → CSV", d_x2csv:"选择分隔符和BOM。兼容税务系统。",
+    t_csv2x:"CSV → Excel", d_csv2x:"自动检测分隔符，干净的.xlsx输出。",
+    t_json2x:"JSON → Excel", d_json2x:"适用于API、Shopify或应用导出。",
+    t_x2json:"Excel → JSON", d_x2json:"将行转换为可用的对象数组。",
+    t_merge:"合并文件", d_merge:"表头联合 — 不同列顺序也安全。",
+    t_dedupe:"删除重复项", d_dedupe:"先预览，再下载。",
+    zone_drop:"拖放文件到此处", zone_or:"或从设备选择",
+    btn_pick:"选择文件", btn_back:"返回", btn_dl:"下载结果", btn_toed:"在编辑器中打开 →",
+    footer_priv:"您的文件不会离开此设备。",
+    fb_title:"发送反馈", fb_name:"姓名（可选）", fb_msg:"消息 / 功能请求",
+    btn_cancel:"取消", btn_send:"发送",
+    processing:"处理中…", done:"完成 — 查看下方预览",
+    pdf_scanned:"⚠ 此PDF可能是扫描件（图片）。需要OCR — 暂不支持。",
+    pdf_pages:"页 →", failed:"失败：", downloaded:"已下载", no_data:"暂无数据",
+    sep:"分隔符", bom:"BOM（Excel）", auto:"自动检测",
+    comma:"逗号", semi:"分号", tab:"制表符", yes:"是", no:"否",
+    trunc_warn:"数据已截断至5000行以传递给编辑器。"
+  },
+  ja: {
+    nav_editor:"エディタ", nav_feedback:"フィードバック",
+    hero_badge:"ブラウザで処理 — ファイルはアップロードされません",
+    hero_title:"データツールを<em>手軽に</em>",
+    hero_sub:"変換・結合・クリーニング。ログイン不要、サーバー待ちなし、サブスク不要。",
+    tag_new:"新",
+    d_editor:"ブラウザで使えるスプレッドシート。数式・ピボット対応。",
+    t_pdf2x:"PDF → Excel", d_pdf2x:"列座標クラスタリングで整ったテーブル。",
+    t_x2pdf:"Excel → PDF", d_x2pdf:"自動ランドスケープ、列フィット。",
+    t_x2csv:"Excel → CSV", d_x2csv:"区切り文字とBOMを選択。税務システム対応。",
+    t_csv2x:"CSV → Excel", d_csv2x:"区切り文字自動検出、クリーンな.xlsx。",
+    t_json2x:"JSON → Excel", d_json2x:"API、Shopify、アプリエクスポート用。",
+    t_x2json:"Excel → JSON", d_x2json:"行をオブジェクト配列に変換。",
+    t_merge:"ファイル結合", d_merge:"ヘッダー統合 — 異なる列順も安全。",
+    t_dedupe:"重複削除", d_dedupe:"プレビューしてからダウンロード。",
+    zone_drop:"ここにファイルをドロップ", zone_or:"またはデバイスから選択",
+    btn_pick:"ファイル選択", btn_back:"戻る", btn_dl:"結果をダウンロード", btn_toed:"エディタで開く →",
+    footer_priv:"ファイルはこのデバイスから出ません。",
+    fb_title:"フィードバック送信", fb_name:"名前（任意）", fb_msg:"メッセージ / 機能リクエスト",
+    btn_cancel:"キャンセル", btn_send:"送信",
+    processing:"処理中…", done:"完了 — 下のプレビューを確認",
+    pdf_scanned:"⚠ このPDFはスキャン画像の可能性があります。OCRが必要 — 未対応。",
+    pdf_pages:"ページ →", failed:"失敗：", downloaded:"ダウンロード完了", no_data:"データなし",
+    sep:"区切り文字", bom:"BOM（Excel）", auto:"自動検出",
+    comma:"カンマ", semi:"セミコロン", tab:"タブ", yes:"はい", no:"いいえ",
+    trunc_warn:"エディタへの受け渡しのため5000行に切り詰めました。"
+  }
+};
+
+let lang = localStorage.getItem('ilx-lang') || 'id';
+const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  // Update toggle buttons
+  $$('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  // Text content
+  $$('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  // HTML content (for hero title with <em>)
+  $$('[data-i18n-html]').forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  // Placeholders
+  $$('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
+}
+
+// Language toggle handler
+$$('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    lang = btn.dataset.lang;
+    localStorage.setItem('ilx-lang', lang);
+    applyLang();
+  });
+});
+
+/* ========== APP LOGIC ========== */
+let tool = '', out = null, aoa = null, base = 'result';
+
+const CFG = {
+  pdf2x:{a:'.pdf'}, x2pdf:{a:'.xlsx,.xls'}, x2csv:{a:'.xlsx,.xls',o:'csv'},
+  csv2x:{a:'.csv,.txt',o:'delim'}, json2x:{a:'.json'}, x2json:{a:'.xlsx,.xls,.csv'},
+  merge:{a:'.csv,.xlsx,.xls',m:1}, dedupe:{a:'.csv,.xlsx,.xls'}
+};
+
+$('#tools').onclick = e => {
+  const c = e.target.closest('[data-t]'); if (!c) return;
+  tool = c.dataset.t; const k = CFG[tool];
+  $('#tools').style.display = 'none'; $('#hero').style.display = 'none';
+  $('#zone').classList.add('on');
+  $('#zt').textContent = t('zone_drop'); $('#zd').textContent = t('zone_or');
+  $('#pv').style.display = 'none'; $('#acts').style.display = 'none'; $('#busy').textContent = '';
+  const f = $('#file'); f.value = ''; f.accept = k.a; f.multiple = !!k.m;
+  $('#opts').innerHTML = k.o === 'csv'
+    ? `<label>${t('sep')}<select id="oD"><option value=",">${t('comma')}</option><option value=";">${t('semi')}</option><option value="\t">${t('tab')}</option></select></label><label>${t('bom')}<select id="oB"><option value="1">${t('yes')}</option><option value="0">${t('no')}</option></select></label>`
+    : k.o === 'delim'
+    ? `<label>${t('sep')}<select id="oD"><option value="auto">${t('auto')}</option><option value=",">${t('comma')}</option><option value=";">${t('semi')}</option><option value="\t">${t('tab')}</option></select></label>`
+    : '';
+};
+
+$('#back').onclick = () => { $('#tools').style.display = 'grid'; $('#hero').style.display = 'block'; $('#zone').classList.remove('on'); };
+$('#pick').onclick = () => $('#file').click();
+$('#file').onchange = e => run(e.target.files);
+
+const z = $('#zone');
+['dragover','dragenter'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.add('hot'); }));
+['dragleave','drop'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.remove('hot'); }));
+z.addEventListener('drop', e => run(e.dataTransfer.files));
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => e.preventDefault());
+
+const busy = m => { $('#busy').innerHTML = m ? '<span class="spin"></span>' + m : ''; };
+const esc = v => String(v ?? '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+
+function preview(a) {
+  aoa = a; const p = $('#pv'); p.style.display = 'block';
+  p.innerHTML = '<table><thead><tr>' + (a[0]||[]).map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' + a.slice(1,9).map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  $('#acts').style.display = 'flex';
+}
+
+async function run(fs) {
+  if (!fs || !fs.length) return;
+  busy(t('processing')); base = fs[0].name.replace(/\.[^.]+$/, '');
+  try {
+    if (tool === 'pdf2x') {
+      const r = await pdfToAoa(fs[0]); out = {type:'xlsx',sheets:r.sheets}; preview(r.sheets[0].aoa); busy(r.warn || t('done'));
+    } else if (tool === 'merge') {
+      const cols = [], rows = [];
+      for (const f of fs) { const a = await readAoa(f); if (!a.length) continue; const h = a[0].map(String); h.forEach(c => { if (!cols.includes(c)) cols.push(c); }); a.slice(1).forEach(r => rows.push({h,r})); }
+      const a = [cols, ...rows.map(({h,r}) => cols.map(c => { const i = h.indexOf(c); return i < 0 ? '' : r[i] ?? ''; }))];
+      out = {type:'xlsx',aoa:a}; preview(a); busy(t('done'));
+    } else if (tool === 'json2x') {
+      const j = JSON.parse(await fs[0].text()); const arr = Array.isArray(j) ? j : (Array.isArray(j.data) ? j.data : [j]);
+      const a = XLSX.utils.sheet_to_json(XLSX.utils.json_to_sheet(arr), {header:1}); out = {type:'xlsx',aoa:a}; preview(a); busy(t('done'));
+    } else {
+      const a = await readAoa(fs[0]); let b = a;
+      if (tool === 'dedupe') { const seen = new Set(); let rm = 0; b = [a[0], ...a.slice(1).filter(r => { const k = JSON.stringify(r); if (seen.has(k)) { rm++; return false; } seen.add(k); return true; })]; busy(rm + ' duplicates removed'); }
+      if (tool === 'x2pdf') {
+        const {jsPDF} = window.jspdf, d = new jsPDF('l','mm','a4'); d.setFontSize(11); d.text(base, 14, 14);
+        d.autoTable({head:[b[0].map(String)], body:b.slice(1).map(r=>r.map(v=>v==null?'':String(v))), startY:20, theme:'grid', styles:{fontSize:7.5,cellPadding:1.6,overflow:'linebreak'}, headStyles:{fillColor:[79,70,229]}});
+        d.save(base+'.pdf'); busy(t('downloaded')); out = null; aoa = b; $('#acts').style.display = 'flex'; $('#dl').style.display = 'none'; return;
+      }
+      if (tool === 'x2csv') { const d = $('#oD').value === '\t' ? '\t' : $('#oD').value; let csv = XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet(b), {FS:d}); if ($('#oB').value === '1') csv = '\ufeff' + csv; out = {type:'blob',data:csv,name:base+'.csv',mime:'text/csv;charset=utf-8'}; }
+      else if (tool === 'x2json') { const [h,...rs] = b; out = {type:'blob',data:JSON.stringify(rs.map(r=>Object.fromEntries(h.map((k,i)=>[String(k||'col'+i),r[i]??'']))),null,2),name:base+'.json',mime:'application/json'}; }
+      else out = {type:'xlsx',aoa:b};
+      preview(b); busy(t('done'));
+    }
+    $('#dl').style.display = '';
+  } catch(e) { console.error(e); busy(''); toast(t('failed') + (e.message || 'format')); }
+}
+
+async function readAoa(f) {
+  if (/\.(csv|txt)$/i.test(f.name)) {
+    const txt = await f.text(); const sel = $('#oD'); let d = sel && sel.value !== 'auto' ? sel.value : null;
+    if (!d) { const l = txt.split(/\r?\n/)[0] || ''; d = [[',',(l.match(/,/g)||[]).length],[';',(l.match(/;/g)||[]).length],['\t',(l.match(/\t/g)||[]).length]].sort((a,b) => b[1]-a[1])[0][0]; }
+    const wb = XLSX.read(txt, {type:'string', FS:d}); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+  }
+  const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+}
+
+async function pdfToAoa(f) {
+  const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
+  const sheets = []; let chars = 0;
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const pg = await pdf.getPage(p), tc = await pg.getTextContent();
+    const it = tc.items.filter(i => i.str && i.str.trim()).map(i => ({s:i.str.trim(), x:i.transform[4], y:i.transform[5], h:i.height||10}));
+    chars += it.reduce((s,i) => s + i.s.length, 0);
+    if (!it.length) { sheets.push({n:'P'+p, aoa:[['']]}); continue; }
+    it.sort((a,b) => b.y - a.y || a.x - b.x);
+    const rows = [];
+    it.forEach(i => { const tol = Math.max(2.5, i.h * .55); let r = rows.find(r => Math.abs(r.y - i.y) <= tol); if (!r) { r = {y:i.y, items:[]}; rows.push(r); } r.items.push(i); });
+    rows.forEach(r => r.items.sort((a,b) => a.x - b.x));
+    const xs = []; rows.forEach(r => r.items.forEach(i => { if (!xs.some(x => Math.abs(x - i.x) < 6)) xs.push(i.x); })); xs.sort((a,b) => a - b);
+    const bounds = []; xs.forEach(x => { const last = bounds[bounds.length-1]; if (last && x - last.end < 14) last.end = x; else bounds.push({start:x, end:x}); });
+    const colOf = x => { let best = 0, bd = 1e9; bounds.forEach((b,i) => { const d = x < b.start ? b.start - x : (x > b.end ? x - b.end : 0); if (d < bd) { bd = d; best = i; } }); return best; };
+    const aoa = rows.map(r => { const line = new Array(bounds.length).fill(''); r.items.forEach(i => { const c = colOf(i.x); line[c] = (line[c] ? line[c] + ' ' : '') + i.s; }); return line; });
+    sheets.push({n:'P'+p, aoa});
+  }
+  return {sheets, warn: chars < 50 ? t('pdf_scanned') : (pdf.numPages + ' ' + t('pdf_pages') + sheets.length + ' sheet')};
+}
+
+$('#dl').onclick = () => {
+  if (!out) return;
+  if (out.type === 'blob') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.data], {type:out.mime})); a.download = out.name; a.click(); }
+  else { const wb = XLSX.utils.book_new(); (out.sheets || [{n:'Data',aoa:out.aoa}]).forEach(s => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s.aoa), s.n.slice(0,31))); XLSX.writeFile(wb, base + '_iloveexcel.xlsx'); }
+  toast(t('downloaded'));
+};
+
+$('#toEd').onclick = () => {
+  if (!aoa) return toast(t('no_data'));
+  const sliced = aoa.slice(0, 5000);
+  if (aoa.length > 5000) toast(t('trunc_warn'));
+  localStorage.setItem('ilx-handoff', JSON.stringify(sliced));
+  location.href = 'editor.html';
+};
+
+$('#dark').onclick = () => { const d = document.documentElement.dataset.dark === '1' ? '0' : '1'; document.documentElement.dataset.dark = d; localStorage.setItem('ilx-dark', d); };
+document.documentElement.dataset.dark = localStorage.getItem('ilx-dark') || '0';
+
+$('#fb').onclick = () => $('#mFb').classList.add('on');
+$('#cFb').onclick = () => $('#mFb').classList.remove('on');
+$('#fbForm').onsubmit = async e => {
+  e.preventDefault(); const f = e.target;
+  try { await fetch('/', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(new FormData(f)).toString()}); $('#mFb').classList.remove('on'); f.reset(); toast('✓'); } catch { toast(t('failed')); }
+};
+
+function toast(m) { const el = document.createElement('div'); el.className = 'tst'; el.textContent = m; $('#toast').appendChild(el); setTimeout(() => el.remove(), 3200); }
+
+// Init
+applyLang();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js');
+</script>
+</body>
+</html>
