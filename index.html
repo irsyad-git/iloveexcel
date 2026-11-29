@@ -9,14 +9,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'</script>
 <style>
-:root{--bg:#f7f8fa;--sf:#fff;--sf2:#fbfcfd;--tx:#0b1220;--mu:#6b7684;--bd:#e6e9ee;--ac:#4f46e5;--ac2:#eef0ff;--r:12px;--sh:0 1px 2px rgba(16,24,40,.04),0 10px 30px rgba(16,24,40,.07)}
-[data-dark="1"]{--bg:#0b0f17;--sf:#111725;--sf2:#0e1420;--tx:#e8ecf4;--mu:#93a0b4;--bd:#1e2635;--ac:#8b93ff;--ac2:#1a2140}
+:root{--bg:#f7f8fa;--sf:#fff;--sf2:#fbfcfd;--tx:#0b1220;--mu:#6b7684;--bd:#e6e9ee;--ac:#16a34a;--ac2:#e9f8ee;--r:12px;--sh:0 1px 2px rgba(16,24,40,.04),0 10px 30px rgba(16,24,40,.07)}
+[data-dark="1"]{--bg:#0b0f17;--sf:#111725;--sf2:#0e1420;--tx:#e8ecf4;--mu:#93a0b4;--bd:#1e2635;--ac:#4ade80;--ac2:#0f2a1a}
 *{margin:0;padding:0;box-sizing:border-box}body{font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:14px 6%;background:color-mix(in srgb,var(--sf) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
 @media(max-width:480px){nav{flex-wrap:wrap;padding:10px 12px;gap:6px}.brand{font-size:16px}.sp{display:none}#fb{order:6}.lang-group{margin-right:0;order:5;flex:1 1 auto;justify-content:center}.lang-btn{padding:5px 9px;font-size:11px}.b{height:32px;padding:0 10px;font-size:13px}.b.i{width:32px}}
 .brand{font-weight:800;letter-spacing:-.4px;color:var(--ac);text-decoration:none;font-size:19px}.sp{flex:1}
-.b{height:36px;padding:0 14px;border:1px solid var(--bd);background:var(--sf);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.14s;text-decoration:none;font-size:14px}
+.b{height:36px;padding:0 14px;border:1px solid var(--bd);background:var(--sf);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.14s;text-decoration:none;font-size:14px;color:var(--tx)}
 .b:hover{border-color:var(--ac);background:var(--sf2)}.b.p{background:var(--ac);color:#fff;border-color:var(--ac)}.b.i{width:36px;padding:0;justify-content:center}
 .b:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent);border-color:var(--ac)}
 /* Language Toggle */
@@ -26,7 +26,7 @@ nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;pad
 header{text-align:center;padding:72px 24px 32px;max-width:760px;margin:0 auto}
 .pill{display:inline-flex;gap:8px;align-items:center;background:var(--ac2);color:var(--ac);padding:6px 14px;border-radius:99px;font-size:12.5px;font-weight:700;margin-bottom:20px}
 h1{font-size:clamp(28px,4.4vw,44px);line-height:1.1;letter-spacing:-1.4px;font-weight:800;margin-bottom:14px}
-h1 em{font-style:normal;background:linear-gradient(90deg,var(--ac),#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--ac),#10b981);-webkit-background-clip:text;background-clip:text;color:transparent}
 header p{color:var(--mu);font-size:16.5px}
 main{flex:1;max-width:1120px;margin:0 auto;padding:16px 6% 60px;width:100%}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:18px}
@@ -334,10 +334,10 @@ async function run(fs) {
       const a = XLSX.utils.sheet_to_json(XLSX.utils.json_to_sheet(arr), {header:1}); out = {type:'xlsx',aoa:a}; preview(a); busy(t('done'));
     } else {
       const a = await readAoa(fs[0]); let b = a;
-      if (tool === 'dedupe') { const seen = new Set(); let rm = 0; b = [a[0], ...a.slice(1).filter(r => { const k = JSON.stringify(r); if (seen.has(k)) { rm++; return false; } seen.add(k); return true; })]; busy(rm + ' duplicates removed'); }
+      if (tool === 'dedupe') { const seen = new Set(); let rm = 0; b = [a[0], ...a.slice(1).filter(r => { const k = JSON.stringify(r); if (seen.has(k)) { rm++; return false; } seen.add(k); return true; })]; busy(t('done') + ' · ' + rm); }
       if (tool === 'x2pdf') {
         const {jsPDF} = window.jspdf, d = new jsPDF('l','mm','a4'); d.setFontSize(11); d.text(base, 14, 14);
-        d.autoTable({head:[b[0].map(String)], body:b.slice(1).map(r=>r.map(v=>v==null?'':String(v))), startY:20, theme:'grid', styles:{fontSize:7.5,cellPadding:1.6,overflow:'linebreak'}, headStyles:{fillColor:[79,70,229]}});
+        d.autoTable({head:[b[0].map(String)], body:b.slice(1).map(r=>r.map(v=>v==null?'':String(v))), startY:20, theme:'grid', styles:{fontSize:7.5,cellPadding:1.6,overflow:'linebreak'}, headStyles:{fillColor:[22,163,74]}});
         d.save(base+'.pdf'); busy(t('downloaded')); out = null; aoa = b; $('#acts').style.display = 'flex'; $('#dl').style.display = 'none'; return;
       }
       if (tool === 'x2csv') { const d = $('#oD').value === '\t' ? '\t' : $('#oD').value; let csv = XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet(b), {FS:d}); if ($('#oB').value === '1') csv = '\ufeff' + csv; out = {type:'blob',data:csv,name:base+'.csv',mime:'text/csv;charset=utf-8'}; }
@@ -349,13 +349,29 @@ async function run(fs) {
   } catch(e) { console.error(e); busy(''); toast(t('failed') + (e.message || 'format')); }
 }
 
+function parseCsv(txt, d) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(f); f = ''; }
+    else if (c === '\r') { /* skip */ }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+
 async function readAoa(f) {
   if (/\.(csv|txt)$/i.test(f.name)) {
-    const txt = await f.text(); const sel = $('#oD'); let d = sel && sel.value !== 'auto' ? sel.value : null;
+    const txt = (await f.text()).replace(/^\ufeff/, ''); const sel = $('#oD'); let d = sel && sel.value !== 'auto' ? sel.value : null;
     if (!d) { const l = txt.split(/\r?\n/)[0] || ''; d = [[',',(l.match(/,/g)||[]).length],[';',(l.match(/;/g)||[]).length],['\t',(l.match(/\t/g)||[]).length]].sort((a,b) => b[1]-a[1])[0][0]; }
-    const wb = XLSX.read(txt, {type:'string', FS:d}); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+    const rows = parseCsv(txt, d); const w = Math.max(0, ...rows.map(r => r.length));
+    return rows.map(r => { const o = [...r]; while (o.length < w) o.push(''); return o.map(v => /^-?(0|[1-9]\d*)(\.\d+)?$/.test(v.trim()) ? Number(v) : v); });
   }
-  const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+  const wb = XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true}); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
 }
 
 async function pdfToAoa(f) {
@@ -373,7 +389,7 @@ async function pdfToAoa(f) {
     const xs = []; rows.forEach(r => r.items.forEach(i => { if (!xs.some(x => Math.abs(x - i.x) < 6)) xs.push(i.x); })); xs.sort((a,b) => a - b);
     const bounds = []; xs.forEach(x => { const last = bounds[bounds.length-1]; if (last && x - last.end < 14) last.end = x; else bounds.push({start:x, end:x}); });
     const colOf = x => { let best = 0, bd = 1e9; bounds.forEach((b,i) => { const d = x < b.start ? b.start - x : (x > b.end ? x - b.end : 0); if (d < bd) { bd = d; best = i; } }); return best; };
-    const aoa = rows.map(r => { const line = new Array(bounds.length).fill(''); r.items.forEach(i => { const c = colOf(i.x); line[c] = (line[c] ? line[c] + ' ' : '') + i.s; }); return line; });
+    const aoa = rows.map(r => { const line = new Array(bounds.length).fill(''); r.items.forEach(i => { const c = colOf(i.x); line[c] = (line[c] ? line[c] + ' ' : '') + i.s; }); return line.map(v => typeof v === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?$/.test(v.trim()) ? Number(v) : v); });
     sheets.push({n:'P'+p, aoa});
   }
   return {sheets, warn: chars < 50 ? t('pdf_scanned') : (pdf.numPages + ' ' + t('pdf_pages') + sheets.length + ' sheet')};

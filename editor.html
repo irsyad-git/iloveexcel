@@ -5,11 +5,12 @@
 <title>ILoveExcel — Editor</title><link rel="manifest" href="manifest.json">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#f7f8fa;--sf:#fff;--sf2:#fbfcfd;--tx:#0b1220;--mu:#6b7684;--bd:#e6e9ee;--ac:#4f46e5;--ac2:#eef0ff;--r:10px;--sh:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06)}
-[data-dark="1"]{--bg:#0b0f17;--sf:#111725;--sf2:#0e1420;--tx:#e8ecf4;--mu:#93a0b4;--bd:#1e2635;--ac:#8b93ff;--ac2:#1a2140}
+:root{--bg:#f7f8fa;--sf:#fff;--sf2:#fbfcfd;--tx:#0b1220;--mu:#6b7684;--bd:#e6e9ee;--ac:#16a34a;--ac2:#e9f8ee;--r:10px;--sh:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06)}
+[data-dark="1"]{--bg:#0b0f17;--sf:#111725;--sf2:#0e1420;--tx:#e8ecf4;--mu:#93a0b4;--bd:#1e2635;--ac:#4ade80;--ac2:#0f2a1a}
 *{margin:0;padding:0;box-sizing:border-box}body{font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex;flex-direction:column;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 .bar{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--sf);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+@media(max-width:480px){.fx{flex-wrap:wrap;padding:6px 10px;gap:6px}.fx input{min-width:0}#fxi{flex:1 1 60%}#ai{min-width:0;flex:1 1 100%}.ref{min-width:44px}}
 @media(max-width:480px){.bar{gap:6px;padding:8px 10px}.bar .brand{font-size:16px;margin-right:0}.bar .b,.bar select{height:32px;font-size:13px}.bar .b.i{width:32px;padding:0}.sp{display:none}.lang-group{order:10;flex:1 1 100%;justify-content:center}.lang-btn{padding:5px 9px;font-size:11px}}
 .brand{font-weight:800;letter-spacing:-.3px;color:var(--ac);text-decoration:none;display:flex;gap:8px;align-items:center;margin-right:8px}
 .sp{flex:1}
@@ -64,9 +65,9 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
   <button class="b i" id="undo" title="Undo">↶</button><button class="b i" id="redo" title="Redo">↷</button>
   <button class="b i" id="bold"><b>B</b></button><button class="b i" id="ital"><i>I</i></button>
   <select id="fmt"><option value="" data-i18n="fmt_def">Format</option><option value="num">1.000,00</option><option value="rp">Rp</option><option value="pct">%</option><option value="date" data-i18n="fmt_date">Tanggal</option></select>
-  <button class="b hide-m" id="cfBtn" data-i18n="btn_cf">🎨 CF</button>
-  <button class="b hide-m" id="pivotBtn" data-i18n="btn_pivot">📊 Pivot</button>
-  <button class="b hide-m" id="find" data-i18n="btn_find">Cari</button>
+  <button class="b" id="cfBtn" data-i18n="btn_cf">🎨 CF</button>
+  <button class="b" id="pivotBtn" data-i18n="btn_pivot">📊 Pivot</button>
+  <button class="b" id="find" data-i18n="btn_find">Cari</button><button class="b" id="sortBtn" title="Urutkan">⇅ Urutkan</button>
   <button class="b" id="imp" data-i18n="btn_imp">Import</button>
   <button class="b" id="exp" data-i18n="btn_exp">Export</button>
   <span class="sp"></span>
@@ -123,6 +124,7 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
 <div class="fg"><label><input type="checkbox" id="eB" checked style="width:auto;height:auto"> BOM</label></div>
 <div class="row"><button class="b" data-close data-i18n="btn_cancel">Batal</button><button class="b p" id="eGo" data-i18n="btn_dl">Unduh</button></div></div></div>
 
+<div class="mo" id="mAsk"><div><h3 id="askT"></h3><div class="fg"><label id="askL1"></label><input id="askI1"></div><div class="fg" id="askG2" style="display:none"><label id="askL2"></label><input id="askI2"></div><div class="row"><button type="button" class="b" id="askNo">Batal</button><button class="b p" type="button" id="askOk">OK</button></div></div></div>
 <div class="mo" id="mFb"><div><h3 data-i18n="fb_title">Kirim feedback</h3>
 <form id="fbForm" action="https://formsubmit.co/contact@alastic.id" method="POST">
 <input type="hidden" name="_subject" value="[iLoveExcel] Feedback"><input type="hidden" name="_captcha" value="false"><input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none">
@@ -186,7 +188,8 @@ $$('.lang-btn').forEach(btn=>{btn.addEventListener('click',()=>{lang=btn.dataset
 const L=c=>{let s='';c++;while(c>0){let m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=(c-m-1)/26}return s};
 const C=s=>{let n=0;for(const c of s)n=n*26+c.charCodeAt(0)-64;return n-1};
 const RID=/^[A-Z]{1,3}[1-9]\d*$/;
-let S=JSON.parse(localStorage.getItem('ilx5e')||'null')||{sheets:[{n:'Sheet1',c:{},cf:[],rules:[]}],a:0,audit:[],rows:80,cols:16};
+let S=JSON.parse(localStorage.getItem('ilx5e')||'null')||{sheets:[{n:'Sheet1',c:{},cf:[],rules:[]}],a:0,audit:[],rows:1000,cols:52};
+S.rows=Math.max(S.rows||0,1000);S.cols=Math.max(S.cols||0,52);
 let cur={r:0,c:0},anc={r:0,c:0},editing=null,hist=[],hi=-1,tab='audit',cache=new Map(),hover={r:-1,c:-1};
 const RH=26,CW=104,HH=24,RHW=46;
 const sh=()=>S.sheets[S.a],cell=k=>sh().c[k];
@@ -246,7 +249,7 @@ const cfRules=sh().cf||[];
 for(let r=sr;r<er;r++){const y=HH+r*RH-st;cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(r+1,RHW/2,y+RH/2);
 for(let c=sc;c<ec;c++){const x=RHW+c*CW-sl;cx.strokeRect(x,y,CW,RH);
 // Hover highlight
-if(hover.r===r&&hover.c===c){cx.fillStyle='rgba(79,70,229,.06)';cx.fillRect(x+1,y+1,CW-2,RH-2)}
+if(hover.r===r&&hover.c===c){cx.fillStyle='rgba(22,163,74,.07)';cx.fillRect(x+1,y+1,CW-2,RH-2)}
 const k=L(c)+(r+1),cl=cell(k);
 if(cl&&cl.v!==''&&cl.v!=null){const v=value(k,new Set());
 // CF background
@@ -258,7 +261,7 @@ cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';for(let c=sc;c<ec;c++
 // Selection overlay
 const r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c);
 const sx=RHW+c1*CW-sl,sy=HH+r1*RH-st,sw=(c2-c1+1)*CW,shh=(r2-r1+1)*RH;
-cx.strokeStyle=ac;cx.lineWidth=2;cx.strokeRect(sx,sy,sw,shh);cx.fillStyle='rgba(79,70,229,.08)';cx.fillRect(sx,sy,sw,shh);
+cx.strokeStyle=ac;cx.lineWidth=2;cx.strokeRect(sx,sy,sw,shh);cx.fillStyle='rgba(22,163,74,.10)';cx.fillRect(sx,sy,sw,shh);
 // Fill handle
 cx.fillStyle=ac;cx.fillRect(sx+sw-4,sy+shh-4,8,8);cx.strokeStyle='#fff';cx.lineWidth=1;cx.strokeRect(sx+sw-4,sy+shh-4,8,8);
 updateRef()}
@@ -296,6 +299,7 @@ if(m&&k.toLowerCase()==='z'){e.preventDefault();return undo(e.shiftKey?1:-1)}
 if(m&&k.toLowerCase()==='y'){e.preventDefault();return undo(1)}
 if(m&&k.toLowerCase()==='b'){e.preventDefault();return style('b')}
 if(m&&k.toLowerCase()==='i'){e.preventDefault();return style('i')}
+if(m&&k.toLowerCase()==='f'){e.preventDefault();return $('#find').click()}
 if(m&&k.toLowerCase()==='c'){e.preventDefault();return copy()}
 if(m&&k.toLowerCase()==='v'){e.preventDefault();return paste()}
 if(m)return;
@@ -332,7 +336,7 @@ $('#exp').onclick=()=>$('#mExp').classList.add('on');
 $('#eGo').onclick=()=>{const wb=XLSX.utils.book_new();S.sheets.forEach(s=>{const ws={};let mr=0,mc=0;Object.keys(s.c).forEach(k=>{const c=C(k.match(/[A-Z]+/)[0]),r=+k.match(/\d+/)[0]-1;mr=Math.max(mr,r);mc=Math.max(mc,c)});
 for(let r=0;r<=mr;r++)for(let c=0;c<=mc;c++){const k=L(c)+(r+1),cl=s.c[k];if(!cl||cl.v==='')continue;const a=XLSX.utils.encode_cell({r,c});
 if(String(cl.v)[0]==='='){const v=value(k,new Set());ws[a]={t:typeof v==='number'?'n':'s',f:String(cl.v).slice(1),v:typeof v==='number'?v:String(v??'')}}
-else ws[a]=typeof cl.v==='number'?{t:'n',v:cl.v}:{t:'s',v:String(cl.v)}}
+else{const nv=typeof cl.v==='number'?cl.v:(/^-?(0|[1-9]\d*)(\.\d+)?$/.test(String(cl.v).trim())?Number(cl.v):null);ws[a]=nv!==null?{t:'n',v:nv}:{t:'s',v:String(cl.v)}}}
 ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:mr,c:mc}});XLSX.utils.book_append_sheet(wb,ws,s.n.slice(0,31))});
 if($('#eT').value==='xlsx')XLSX.writeFile(wb,'iloveexcel.xlsx');
 else{const d=$('#eD').value==='\t'?'\t':$('#eD').value;let csv=XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:d});if($('#eB').checked)csv='\ufeff'+csv;
@@ -356,12 +360,47 @@ $('#pvResult').innerHTML=result.length?`<div class="pv-wrap"><table class="pv-ta
 $('#pvCopy').onclick=()=>{const rows=[[$('#pvGroup').value,$('#pvAgg').value.toUpperCase()]];$$('#pvResult tr').forEach(tr=>{const tds=$$('td',tr);if(tds.length===2)rows.push([tds[0].textContent,tds[1].textContent])});navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n')).then(()=>toast(t('copied')))};
 
 /* FIND */
-$('#find').onclick=()=>{const q=prompt('Find:');if(!q)return;const rp=prompt('Replace with:');if(rp===null)return;snap();let n=0;Object.entries(sh().c).forEach(([k,o])=>{if(o.v!=null&&String(o.v).includes(q)){o.v=String(o.v).split(q).join(rp);n++}});save();draw();toast(n+' sel')};
+function ask(title,l1,v1='',l2=null,v2=''){return new Promise(res=>{$('#askT').textContent=title;$('#askL1').textContent=l1;$('#askI1').value=v1;const g=$('#askG2');g.style.display=l2?'':'none';if(l2){$('#askL2').textContent=l2;$('#askI2').value=v2}$('#mAsk').classList.add('on');setTimeout(()=>$('#askI1').focus(),50);const done=v=>{$('#mAsk').classList.remove('on');$('#askOk').onclick=null;$('#askNo').onclick=null;$('#askI1').onkeydown=null;res(v)};$('#askOk').onclick=()=>done(l2?[$('#askI1').value,$('#askI2').value]:($('#askI1').value||null));$('#askNo').onclick=()=>done(null);$('#askI1').onkeydown=e=>{if(e.key==='Enter')$('#askOk').click()}})}
+let sortDesc=false;
+function sortRows(){
+  let r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c),skipHeader=false;
+  if(r1===r2&&c1===c2){
+    let lastR=0,lastC=0;
+    Object.keys(sh().c).forEach(k=>{const m=k.match(/^([A-Z]+)(\d+)$/);if(!m)return;lastR=Math.max(lastR,+m[2]-1);lastC=Math.max(lastC,C(m[1]))});
+    if(lastR<1){toast('—');return}
+    r1=1;r2=lastR;c1=0;c2=lastC;skipHeader=false;
+  }
+  const kc=cur.c<c1||cur.c>c2?c1:cur.c;
+  const rows=[];
+  for(let r=r1;r<=r2;r++){
+    const cells=[];for(let c=c1;c<=c2;c++){const x=cell(L(c)+(r+1));cells.push(x?{...x}:null)}
+    const key=value(L(kc)+(r+1),new Set());
+    rows.push({cells,key});
+  }
+  const isNum=v=>typeof v==='number'||(typeof v==='string'&&v.trim()!==''&&!isNaN(Number(v)));
+  rows.sort((a,b)=>{
+    const ka=a.key,kb=b.key,na=isNum(ka),nb=isNum(kb);
+    if(ka===''&&kb!=='')return 1; if(kb===''&&ka!=='')return -1;
+    let r;
+    if(na&&nb)r=Number(ka)-Number(kb);
+    else if(na!==nb)r=na?-1:1;
+    else r=String(ka).localeCompare(String(kb),undefined,{numeric:true,sensitivity:'base'});
+    return sortDesc?-r:r;
+  });
+  snap();
+  rows.forEach((row,i)=>{
+    row.cells.forEach((x,j)=>{const k=L(c1+j)+(r1+i+1);if(x)sh().c[k]=x;else delete sh().c[k]});
+  });
+  const lbl=sortDesc?'Z→A ✓':'A→Z ✓'; sortDesc=!sortDesc; cache=new Map(); save(); draw();
+  toast(lbl);
+}
+$('#sortBtn').onclick=sortRows;
+$('#find').onclick=async()=>{const r=await ask('Cari & ganti','Cari','','Ganti dengan','');if(!r)return;const[q,rp]=r;if(!q)return;snap();let n=0;Object.entries(sh().c).forEach(([k,o])=>{if(o.v!=null&&String(o.v).includes(q)){o.v=String(o.v).split(q).join(rp);n++}});save();draw();toast(n+' sel')};
 
 /* PANEL */
 $('#panel').onclick=()=>$('#panelEl').classList.toggle('on');
 $('#sheets').onclick=e=>{const b=e.target.dataset.s;if(b!==undefined){S.a=+b;cache=new Map();draw();panel()}};
-$('#addS').onclick=()=>{const n=prompt(t('sheet')+':','Sheet'+(S.sheets.length+1));if(!n)return;S.sheets.push({n,c:{},cf:[],rules:[]});S.a=S.sheets.length-1;save();renderSheets();draw()};
+$('#addS').onclick=async()=>{const n=await ask(t('sheet'),t('sheet')+':','Sheet'+(S.sheets.length+1));if(!n)return;S.sheets.push({n,c:{},cf:[],rules:[]});S.a=S.sheets.length-1;save();renderSheets();draw()};
 function renderSheets(){$('#sheets').innerHTML=S.sheets.map((s,i)=>`<button class="stab" data-s="${i}" aria-selected="${i===S.a}">${s.n}</button>`).join('');$('#rCol').innerHTML=Array.from({length:S.cols},(_,c)=>`<option>${L(c)}</option>`).join('')}
 function panel(){document.querySelectorAll('.tabs .b').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));const p=$('#pb'),s=sh();
 if(tab==='audit')p.innerHTML=(S.audit||[]).length?S.audit.map(a=>`<div class="card"><b>${new Date(a.t).toLocaleTimeString('id-ID')}</b>${a.m}</div>`).join(''):`<div class="empty">—</div>`;
@@ -381,7 +420,7 @@ document.documentElement.dataset.dark=localStorage.getItem('ilx-dark')||'0';
 function toast(m){const el=document.createElement('div');el.className='tst';el.textContent=m;$('#toast').appendChild(el);setTimeout(()=>el.remove(),3200)}
 
 /* HANDOFF + INIT */
-const ho=localStorage.getItem('ilx-handoff');if(ho){localStorage.removeItem('ilx-handoff');const a=JSON.parse(ho),c={};a.forEach((row,r)=>row.forEach((v,i)=>{if(v!==''&&v!=null)c[L(i)+(r+1)]={v}}));S.sheets=[{n:'Import',c,cf:[],rules:[]}];S.a=0;S.rows=Math.max(80,a.length+10)}
+const ho=localStorage.getItem('ilx-handoff');if(ho){localStorage.removeItem('ilx-handoff');const a=JSON.parse(ho),c={};a.forEach((row,r)=>row.forEach((v,i)=>{if(v!==''&&v!=null)c[L(i)+(r+1)]={v}}));S.sheets=[{n:'Import',c,cf:[],rules:[]}];S.a=0;S.rows=Math.max(1000,a.length+10)}
 renderSheets();draw();panel();snap();applyLang();grid.focus();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/service-worker.js');
 </script></body></html>
