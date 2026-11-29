@@ -10,6 +10,7 @@
 *{margin:0;padding:0;box-sizing:border-box}body{font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex;flex-direction:column;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 .bar{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--sf);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+@media(max-width:480px){.bar{gap:6px;padding:8px 10px}.bar .brand{font-size:16px;margin-right:0}.bar .b,.bar select{height:32px;font-size:13px}.bar .b.i{width:32px;padding:0}.sp{display:none}.lang-group{order:10;flex:1 1 100%;justify-content:center}.lang-btn{padding:5px 9px;font-size:11px}}
 .brand{font-weight:800;letter-spacing:-.3px;color:var(--ac);text-decoration:none;display:flex;gap:8px;align-items:center;margin-right:8px}
 .sp{flex:1}
 .b{height:34px;padding:0 12px;border:1px solid var(--bd);background:var(--sf);border-radius:var(--r);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.14s;white-space:nowrap}
@@ -123,8 +124,8 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
 <div class="row"><button class="b" data-close data-i18n="btn_cancel">Batal</button><button class="b p" id="eGo" data-i18n="btn_dl">Unduh</button></div></div></div>
 
 <div class="mo" id="mFb"><div><h3 data-i18n="fb_title">Kirim feedback</h3>
-<form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="fbForm">
-<input type="hidden" name="form-name" value="feedback"><p style="display:none"><input name="bot-field"></p>
+<form id="fbForm" action="https://formsubmit.co/contact@alastic.id" method="POST">
+<input type="hidden" name="_subject" value="[iLoveExcel] Feedback"><input type="hidden" name="_captcha" value="false"><input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none">
 <div class="fg"><label data-i18n="fb_name">Nama (opsional)</label><input name="nama"></div>
 <div class="fg"><label data-i18n="fb_msg">Pesan</label><textarea name="pesan" rows="4" required></textarea></div>
 <div class="row"><button type="button" class="b" data-close data-i18n="btn_cancel">Batal</button><button class="b p" type="submit" data-i18n="btn_send">Kirim</button></div></form></div></div>
@@ -372,7 +373,7 @@ $('#pb').onclick=e=>{const d=e.target.dataset.del;if(d!==undefined){sh().rules.s
 
 /* FEEDBACK & DARK MODE */
 $('#fb').onclick=()=>$('#mFb').classList.add('on');
-$('#fbForm').onsubmit=async e=>{e.preventDefault();try{await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(e.target)).toString()});$('#mFb').classList.remove('on');e.target.reset();toast('✓')}catch{}};
+$('#fbForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('https://formsubmit.co/ajax/contact@alastic.id',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});if(!r.ok)throw new Error('send');$('#mFb').classList.remove('on');e.target.reset();toast('✓')}catch{}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.mo').classList.remove('on'));
 document.querySelectorAll('.mo').forEach(m=>m.onclick=e=>{if(e.target===m)m.classList.remove('on')});
 $('#dark').onclick=()=>{const d=document.documentElement.dataset.dark==='1'?'0':'1';document.documentElement.dataset.dark=d;localStorage.setItem('ilx-dark',d);draw()};

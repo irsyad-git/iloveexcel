@@ -121,8 +121,8 @@ footer a{color:var(--ac);text-decoration:none}footer a:hover{text-decoration:und
 
 <div class="mo" id="mFb"><div>
   <h3 style="margin-bottom:14px" data-i18n="fb_title">Kirim feedback</h3>
-  <form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="fbForm">
-    <input type="hidden" name="form-name" value="feedback"><p style="display:none"><input name="bot-field"></p>
+  <form id="fbForm" action="https://formsubmit.co/contact@alastic.id" method="POST">
+    <input type="hidden" name="_subject" value="[iLoveExcel] Feedback"><input type="hidden" name="_captcha" value="false"><input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none">
     <div class="fg"><label data-i18n="fb_name">Nama (opsional)</label><input name="nama"></div>
     <div class="fg"><label data-i18n="fb_msg">Pesan / request fitur</label><textarea name="pesan" rows="4" required></textarea></div>
     <div class="row">
@@ -401,7 +401,7 @@ $('#fb').onclick = () => $('#mFb').classList.add('on');
 $('#cFb').onclick = () => $('#mFb').classList.remove('on');
 $('#fbForm').onsubmit = async e => {
   e.preventDefault(); const f = e.target;
-  try { await fetch('/', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(new FormData(f)).toString()}); $('#mFb').classList.remove('on'); f.reset(); toast('✓'); } catch { toast(t('failed')); }
+  try { const r = await fetch('https://formsubmit.co/ajax/contact@alastic.id', {method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json'}, body:JSON.stringify(Object.fromEntries(new FormData(f)))}); if(!r.ok) throw new Error('send'); $('#mFb').classList.remove('on'); f.reset(); toast('✓'); } catch { toast(t('failed')); }
 };
 
 function toast(m) { const el = document.createElement('div'); el.className = 'tst'; el.textContent = m; $('#toast').appendChild(el); setTimeout(() => el.remove(), 3200); }
