@@ -103,7 +103,7 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
       <button class="b" data-t="audit" aria-pressed="true" data-i18n="tab_audit">Audit</button>
       <button class="b" data-t="rules" aria-pressed="false" data-i18n="tab_rules">Rules</button>
       <button class="b" data-t="cf" aria-pressed="false" data-i18n="tab_cf">CF</button>
-      <button class="b" data-t="stats" aria-pressed="false" data-i18n="tab_stats">Info</button>
+      <button class="b" data-t="charts" aria-pressed="false">Chart</button><button class="b" data-t="stats" aria-pressed="false" data-i18n="tab_stats">Info</button>
     </div>
     <div class="pbody" id="pb"></div>
   </aside>
@@ -139,7 +139,7 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
 <div class="row"><button class="b" data-close data-i18n="btn_cancel">Batal</button><button class="b p" id="eGo" data-i18n="btn_dl">Unduh</button></div></div></div>
 
 <div class="mo" id="mAsk"><div><h3 id="askT"></h3><div class="fg"><label id="askL1"></label><input id="askI1"></div><div class="fg" id="askG2" style="display:none"><label id="askL2"></label><input id="askI2"></div><div class="row"><button type="button" class="b" id="askNo">Batal</button><button class="b p" type="button" id="askOk">OK</button></div></div></div>
-<div class="mo" id="mChart"><div style="max-width:640px;width:100%"><h3 id="chT"></h3><div id="chB"></div><div class="row"><button class="b p" type="button" id="chX">Tutup</button></div></div></div>
+<div class="mo" id="mChart"><div style="max-width:640px;width:100%"><h3 id="chT"></h3><div id="chB"></div><div class="row"><button class="b" type="button" id="chPng">Unduh PNG</button><button class="b p" type="button" id="chX">Tutup</button></div></div></div>
 <div class="mo" id="mFb"><div><h3 data-i18n="fb_title">Kirim feedback</h3>
 <form id="fbForm" action="https://formsubmit.co/contact@alastic.id" method="POST">
 <input type="hidden" name="_subject" value="[iLoveExcel] Feedback"><input type="hidden" name="_captcha" value="false"><input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none">
@@ -444,6 +444,7 @@ function panel(){document.querySelectorAll('.tabs .b').forEach(b=>b.setAttribute
 if(tab==='audit')p.innerHTML=(S.audit||[]).length?S.audit.map(a=>`<div class="card"><b>${new Date(a.t).toLocaleTimeString('id-ID')}</b>${a.m}</div>`).join(''):`<div class="empty">—</div>`;
 if(tab==='rules'){const rules=s.rules||[];p.innerHTML=(rules.length?rules.map((r,i)=>`<div class="card"><b>Rule ${i+1}</b>${r.col} ${r.op} ${r.val} → "${r.msg}" <button class="b" style="height:24px;margin-top:6px" data-del="${i}">✕</button></div>`).join(''):`<div class="empty">—</div>`)+`<button class="b p" style="width:100%;justify-content:center" onclick="$('#mRule').classList.add('on')">+ Rule</button>`}
 if(tab==='cf'){const cfs=s.cf||[];p.innerHTML=(cfs.length?cfs.map((c,i)=>`<div class="card"><b>CF ${i+1}</b>${c.op} ${c.val}<div class="cf-badge" style="background:${c.color}">Preview</div><button class="b" style="height:24px;margin-top:6px" data-dcf="${i}">✕</button></div>`).join(''):`<div class="empty">—</div>`)+`<button class="b p" style="width:100%;justify-content:center" onclick="$('#mCf').classList.add('on')">+ CF</button>`}
+if(tab==='charts'){const chs=s.ch||[];const nm={bar:'Batang',line:'Garis',pie:'Pie'};p.innerHTML=(chs.length?chs.map((c,i)=>`<div class="card"><b>${nm[c.t]||c.t} ${i+1}</b>${L(c.c1)}${c.r1+1}:${L(c.c2)}${c.r2+1}<div style="display:flex;gap:6px;margin-top:6px"><button class="b" style="height:24px" data-lch="${i}">Lihat</button><button class="b" style="height:24px" data-dch="${i}">✕</button></div></div>`).join(''):`<div class="empty">—</div>`)}
 if(tab==='stats'){let f=0,fl=0;Object.values(s.c).forEach(c=>{if(c.v!==''&&c.v!=null){fl++;if(String(c.v)[0]==='=')f++}});p.innerHTML=`<div class="card"><b>${t('sheet')}</b>${s.n}</div><div class="card"><b>Cells</b>${fl}</div><div class="card"><b>Formulas</b>${f}</div><div class="card"><b>Grid</b>${S.rows}×${S.cols}</div>`}}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;panel()}};
 $('#pb').onclick=e=>{const d=e.target.dataset.del;if(d!==undefined){sh().rules.splice(+d,1);save();panel()}const dc=e.target.dataset.dcf;if(dc!==undefined){sh().cf.splice(+dc,1);save();draw();panel()}};
@@ -563,13 +564,10 @@ series.forEach((sv,si)=>{const col=PAL[si%PAL.length];
  else{g+=`<polyline points="${sv.map((v,i)=>(P+gw*i+gw/2)+','+y(v)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5"/>`;sv.forEach((v,i)=>{g+=`<circle cx="${P+gw*i+gw/2}" cy="${y(v)}" r="3.5" fill="${col}"/>`})}});
 if(series.length>1)names.forEach((nm,si)=>{g+=`<rect x="${P+si*120}" y="8" width="12" height="12" fill="${PAL[si%PAL.length]}"/><text x="${P+si*120+18}" y="18" font-size="12" fill="currentColor">${esc(nm)}</text>`});
 return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="color:var(--tx)">${g}</svg>`}
-async function chartSel(){
- const r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c);
- if(r1===r2&&c1===c2){toast('Pilih rentang sel dulu (kolom label + kolom angka)');return}
- const val=(r,c)=>value(L(c)+(r+1),new Set());
- const isNum=v=>typeof v==='number';
+function chartData(r1,c1,r2,c2){
+ const val=(r,c)=>value(L(c)+(r+1),new Set());const isNum=v=>typeof v==='number';
  let labels=[],series=[],names=[],start=r1;
- if(c1===c2){for(let r=r1;r<=r2;r++){labels.push(String(r-r1+1));}
+ if(c1===c2){for(let r=r1;r<=r2;r++)labels.push(String(r-r1+1));
   series=[[]];for(let r=r1;r<=r2;r++)series[0].push(isNum(val(r,c1))?val(r,c1):0);names=['Nilai'];}
  else{
   const hdr=[];for(let c=c1+1;c<=c2;c++)hdr.push(val(r1,c));
@@ -578,17 +576,39 @@ async function chartSel(){
   for(let r=start;r<=r2;r++){const lb=val(r,c1);labels.push(lb===''||lb==null?String(r+1):String(lb))}
   for(let c=c1+1;c<=c2;c++){const sv=[];for(let r=start;r<=r2;r++){const v=val(r,c);sv.push(isNum(v)?v:0)}series.push(sv)}
  }
- if(!labels.length){toast('Tidak ada data');return}
+ return {labels,series,names};
+}
+let lastCh=null;
+function showChart(ch){const {labels,series,names}=chartData(ch.r1,ch.c1,ch.r2,ch.c2);
+ if(!labels.length){toast('Tidak ada data');return false}
+ const s2=ch.t==='pie'?[series[0]]:series;
+ $('#chT').textContent=ch.t==='bar'?'Chart batang':ch.t==='line'?'Chart garis':'Chart pie';
+ $('#chB').innerHTML=chartSVG(ch.t,labels,s2,names);lastCh=ch;
+ $('#mChart').classList.add('on');return true}
+async function chartSel(){
+ const r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c);
+ if(r1===r2&&c1===c2){toast('Pilih rentang sel dulu (kolom label + kolom angka)');return}
  const inp=await ask('Buat chart','Jenis chart (bar, line, atau pie)','bar');
  if(inp===null)return;
  const type=inp.trim().toLowerCase();
  if(!['bar','line','pie'].includes(type)){toast('Jenis harus bar, line, atau pie');return}
- if(type==='pie'&&series.length>1)series=[series[0]];
- $('#chT').textContent=type==='bar'?'Chart batang':type==='line'?'Chart garis':'Chart pie';
- $('#chB').innerHTML=chartSVG(type,labels,series,names);
- $('#mChart').classList.add('on');
+ const s=sh();s.ch=s.ch||[];const ch={t:type,r1,c1,r2,c2};
+ if(!showChart(ch))return;
+ s.ch.push(ch);save();panel();
 }
+function chartPng(){const svg=$('#chB svg');if(!svg)return;
+ let x=new XMLSerializer().serializeToString(svg).replace(/currentColor/g,'#111827').replace(/ style="[^"]*"/,'');
+ if(!x.includes('xmlns='))x=x.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+ x=x.replace(/(<svg[^>]*>)/,'$1<rect width="100%" height="100%" fill="#ffffff"/>').replace('<svg','<svg font-family="Inter, Arial, sans-serif"');
+ const url=URL.createObjectURL(new Blob([x],{type:'image/svg+xml;charset=utf-8'}));const img=new Image();
+ img.onload=()=>{const cv2=document.createElement('canvas');cv2.width=1200;cv2.height=640;const c2=cv2.getContext('2d');c2.fillStyle='#fff';c2.fillRect(0,0,1200,640);c2.drawImage(img,0,0,1200,640);URL.revokeObjectURL(url);
+  cv2.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='chart.png';a.click()},'image/png')};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('Gagal membuat PNG')};img.src=url}
 $('#chBtn').onclick=chartSel;
+$('#chPng').onclick=chartPng;
+$('#pb').addEventListener('click',e=>{const a=e.target.dataset.lch,d=e.target.dataset.dch;
+ if(a!==undefined){const ch=sh().ch[+a];if(ch)showChart(ch)}
+ if(d!==undefined){sh().ch.splice(+d,1);save();panel()}});
 $('#chX').onclick=()=>$('#mChart').classList.remove('on');
 
 $('#frzBtn').onclick=()=>{const s=sh();s.freeze=!s.freeze;save();draw();toast(s.freeze?'Header dibekukan':'Header dilepas')};
