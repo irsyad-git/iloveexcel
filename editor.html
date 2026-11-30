@@ -70,6 +70,12 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:480px){.fx{flex-wrap:wrap}#fxi{flex:1 1 55%;min-width:0}#ai{flex:1 1 100%;min-width:0}}
 .dd{position:relative;display:inline-flex}.dd-menu{display:none;position:fixed;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:6px;z-index:60;flex-direction:column;gap:2px;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.12)}.dd.open .dd-menu{display:flex}.dd-menu .b{width:100%;justify-content:flex-start;border:none;background:transparent;height:36px}.dd-menu .b:hover{background:var(--sf2)}
+.fchart{position:absolute;z-index:5;width:420px;height:260px;background:var(--sf);border:1px solid var(--bd);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.14);display:flex;flex-direction:column;overflow:hidden}
+.fc-h{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 4px 3px 10px;font-size:12px;background:var(--sf2);cursor:move;touch-action:none;user-select:none;flex:0 0 auto}
+.fc-h .b{height:22px;padding:0 6px;min-width:0}
+.fc-b{flex:1;min-height:0;padding:4px}
+.fc-b svg{width:100%;height:100%;display:block}
+.fc-r{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--bd) 50%)}
 </style></head>
 <body>
 <div class="bar">
@@ -290,7 +296,7 @@ const sx=cxp(c1)-sl,sy=ryp(r1)-st,sw=GX[c2+1]-GX[c1],shh=GY[r2+1]-GY[r1];
 cx.strokeStyle=ac;cx.lineWidth=2;cx.strokeRect(sx,sy,sw,shh);cx.fillStyle='rgba(22,163,74,.10)';cx.fillRect(sx,sy,sw,shh);
 // Fill handle
 cx.fillStyle=ac;cx.fillRect(sx+sw-4,sy+shh-4,8,8);cx.strokeStyle='#fff';cx.lineWidth=1;cx.strokeRect(sx+sw-4,sy+shh-4,8,8);
-updateRef()}
+updateRef();placeCharts()}
 grid.addEventListener('scroll',draw);window.addEventListener('resize',draw);
 // Hover tracking
 grid.addEventListener('mousemove',e=>{const {x,y}=xy(e);
@@ -596,10 +602,49 @@ async function chartSel(){
  if(inp===null)return;
  const type=inp.trim().toLowerCase();
  if(!['bar','line','pie'].includes(type)){toast('Jenis harus bar, line, atau pie');return}
- const s=sh();s.ch=s.ch||[];const ch={t:type,r1,c1,r2,c2};
- if(!showChart(ch))return;
- s.ch.push(ch);save();panel();
+ const s=sh();s.ch=s.ch||[];
+ s.ch.push({t:type,r1,c1,r2,c2,ac:Math.min(S.cols-1,c2+1),ar:r1,dx:0,dy:0,w:420,h:260});
+ save();draw();panel();
 }
+// Floating charts drawn on the sheet, anchored to a cell with a pixel offset
+function placeCharts(){
+ const list=sh().ch||[],cur=new Map(),keep=new Set();
+ grid.querySelectorAll('.fchart').forEach(el=>cur.set(el.dataset.key,el));
+ list.forEach((ch,i)=>{const key=S.a+':'+i;keep.add(key);
+  if(ch.ac===undefined){ch.ac=Math.min(S.cols-1,ch.c2+1);ch.ar=ch.r1;ch.dx=0;ch.dy=0;ch.w=420;ch.h=260}
+  let el=cur.get(key);
+  if(!el){el=document.createElement('div');el.className='fchart';el.dataset.key=key;
+   el.innerHTML='<div class="fc-h"><b></b><button class="b fc-x" type="button" aria-label="Hapus chart">✕</button></div><div class="fc-b"></div><div class="fc-r"></div>';grid.appendChild(el)}
+  el.dataset.i=i;
+  const d=chartData(ch.r1,ch.c1,ch.r2,ch.c2),s2=ch.t==='pie'?[d.series[0]]:d.series;
+  const sig=JSON.stringify([ch.t,d.labels,s2,d.names]);
+  if(el.dataset.sig!==sig){el.dataset.sig=sig;
+   el.querySelector('.fc-h b').textContent=(ch.t==='bar'?'Batang ':ch.t==='line'?'Garis ':'Pie ')+(i+1);
+   el.querySelector('.fc-b').innerHTML=d.labels.length?chartSVG(ch.t,d.labels,s2,d.names):'<div class="empty">Tidak ada data</div>'}
+  if(el.dataset.drag)return;
+  el.style.left=(cxp(ch.ac)+(ch.dx||0))+'px';el.style.top=(ryp(ch.ar)+(ch.dy||0))+'px';
+  el.style.width=(ch.w||420)+'px';el.style.height=(ch.h||260)+'px';
+ });
+ cur.forEach((el,key)=>{if(!keep.has(key)&&!el.dataset.drag)el.remove()});
+}
+let fdrag=null;
+grid.addEventListener('pointerdown',e=>{const el=e.target.closest('.fchart');if(!el||e.target.closest('.fc-x'))return;
+ e.preventDefault();
+ if(!e.target.closest('.fc-h')&&!e.target.closest('.fc-r'))return;
+ const mode=e.target.closest('.fc-r')?'r':'m';
+ fdrag={el,i:+el.dataset.i,mode,x0:e.clientX,y0:e.clientY,L:el.offsetLeft,T:el.offsetTop,W:el.offsetWidth,H:el.offsetHeight};
+ el.dataset.drag=1});
+window.addEventListener('pointermove',e=>{if(!fdrag)return;const d=fdrag,dx=e.clientX-d.x0,dy=e.clientY-d.y0;
+ if(d.mode==='m'){d.el.style.left=(d.L+dx)+'px';d.el.style.top=(d.T+dy)+'px'}
+ else{d.el.style.width=Math.max(160,d.W+dx)+'px';d.el.style.height=Math.max(120,d.H+dy)+'px'}});
+window.addEventListener('pointerup',()=>{if(!fdrag)return;const d=fdrag;fdrag=null;delete d.el.dataset.drag;
+ const ch=sh().ch&&sh().ch[d.i];if(!ch)return;
+ if(d.mode==='m'){const x=d.el.offsetLeft,y=d.el.offsetTop,ac=colAt(Math.max(0,x-RHW)),ar=rowAt(Math.max(0,y-HH));
+  ch.ac=ac;ch.dx=x-cxp(ac);ch.ar=ar;ch.dy=y-ryp(ar)}
+ else{ch.w=d.el.offsetWidth;ch.h=d.el.offsetHeight}
+ save();draw()});
+grid.addEventListener('click',e=>{const x=e.target.closest('.fc-x');if(!x)return;const el=x.closest('.fchart');const i=+el.dataset.i;
+ sh().ch.splice(i,1);save();draw();panel()});
 function chartPng(){const svg=$('#chB svg');if(!svg)return;
  let x=new XMLSerializer().serializeToString(svg).replace(/currentColor/g,'#111827').replace(/ style="[^"]*"/,'');
  if(!x.includes('xmlns='))x=x.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
@@ -612,7 +657,7 @@ $('#chBtn').onclick=chartSel;
 $('#chPng').onclick=chartPng;
 $('#pb').addEventListener('click',e=>{const a=e.target.dataset.lch,d=e.target.dataset.dch;
  if(a!==undefined){const ch=sh().ch[+a];if(ch)showChart(ch)}
- if(d!==undefined){sh().ch.splice(+d,1);save();panel()}});
+ if(d!==undefined){sh().ch.splice(+d,1);save();draw();panel()}});
 $('#chX').onclick=()=>$('#mChart').classList.remove('on');
 
 $('#frzBtn').onclick=()=>{const s=sh();s.freeze=!s.freeze;save();draw();toast(s.freeze?'Header dibekukan':'Header dilepas')};
