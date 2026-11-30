@@ -84,7 +84,7 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
   <div class="dd" id="ddFile"><button class="b" data-dd="ddFile">📁 File ▾</button>
     <div class="dd-menu"><button class="b" id="imp" data-i18n="btn_imp">Buka file</button><button class="b" id="exp" data-i18n="btn_exp">Simpan sebagai</button></div></div>
   <div class="dd" id="ddData"><button class="b" data-dd="ddData">🧰 Data ▾</button>
-    <div class="dd-menu"><button class="b" id="pivotBtn" data-i18n="btn_pivot">📊 Pivot</button><button class="b" id="dupBtn" title="Hapus baris duplikat">🧹 Duplikat</button><button class="b" id="mergeBtn" title="Gabung semua sheet">🗂 Gabung sheet</button><button class="b" id="frzBtn" title="Bekukan baris header">❄ Freeze</button></div></div>
+    <div class="dd-menu"><button class="b" id="pivotBtn" data-i18n="btn_pivot">📊 Pivot</button><button class="b" id="dupBtn" title="Hapus baris duplikat">🧹 Duplikat</button><button class="b" id="mergeBtn" title="Gabung semua sheet">🗂 Gabung sheet</button><button class="b" id="frzBtn" title="Bekukan baris header">❄ Freeze</button><button class="b" id="filtBtn" title="Filter baris menurut kolom (kosongkan teks untuk hapus)">🔎 Filter</button><button class="b" id="mcBtn" title="Gabung atau pisah sel yang dipilih">🔲 Gabung sel</button></div></div>
   <div class="lang-group" id="langGroup">
     <button class="lang-btn active" data-lang="id">ID</button>
     <button class="lang-btn" data-lang="en">EN</button>
@@ -252,61 +252,77 @@ const nf=(v,f)=>{if(typeof v!=='number')return v??'';if(f==='rp')return'Rp'+v.to
 
 /* CANVAS RENDERER + HOVER HIGHLIGHT */
 const cv=$('#cv'),cx=cv.getContext('2d'),grid=$('#grid');
+let GX=[0],GY=[0];
+const colW=c=>(sh().w&&sh().w[c])||CW;
+function geo(){const hid=sh().hid||{};GX=[0];for(let c=0;c<S.cols;c++)GX.push(GX[c]+colW(c));GY=[0];for(let r=0;r<S.rows;r++)GY.push(GY[r]+(hid[r]?0:RH))}
+const cxp=c=>RHW+GX[c], ryp=r=>HH+GY[r], rh=r=>GY[r+1]-GY[r], cwd=c=>GX[c+1]-GX[c];
+function colAt(p){let c=0;while(c<S.cols-1&&GX[c+1]<=p)c++;return c}
+function rowAt(p){let r=0;while(r<S.rows-1&&GY[r+1]<=p)r++;return r}
+function paintCell(r,c,x,y,cw,hg,tx,cfRules){const k=L(c)+(r+1),cl=cell(k);if(!cl||cl.v===''||cl.v==null)return;const v=value(k,new Set());
+let bg=null;if(typeof v==='number'){for(const cf of cfRules){const hit=cf.op==='<'?v<cf.val:cf.op==='>'?v>cf.val:v===cf.val;if(hit){bg=cf.color;break}}}
+if(bg){cx.fillStyle=bg;cx.fillRect(x+1,y+1,cw-2,hg-2)}
+cx.fillStyle=tx;cx.font=(cl.b?'bold ':'')+(cl.i?'italic ':'')+'13px Inter';cx.textAlign=typeof v==='number'?'right':'left';
+cx.fillText(typeof v==='string'&&v[0]==='#'?v:nf(v,cl.f),typeof v==='number'?x+cw-6:x+6,y+hg/2,cw-12)}
 function draw(){const w=grid.clientWidth,h=grid.clientHeight;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;cv.style.width=w+'px';cv.style.height=h+'px';cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-cache=new Map();const st=grid.scrollTop,sl=grid.scrollLeft;const sp=document.getElementById("sp");sp.style.width=(RHW+S.cols*CW)+"px";sp.style.height=(HH+S.rows*RH)+"px";cv.style.transform="translate("+sl+"px,"+st+"px)";
-const cs=getComputedStyle(document.documentElement);const bd=cs.getPropertyValue('--bd').trim(),sf2=cs.getPropertyValue('--sf2').trim(),mu=cs.getPropertyValue('--mu').trim(),tx=cs.getPropertyValue('--tx').trim(),ac=cs.getPropertyValue('--ac').trim();
+cache=new Map();geo();const st=grid.scrollTop,sl=grid.scrollLeft;const sp=document.getElementById("sp");sp.style.width=(RHW+GX[S.cols])+"px";sp.style.height=(HH+GY[S.rows])+"px";cv.style.transform="translate("+sl+"px,"+st+"px)";
+const cs=getComputedStyle(document.documentElement);const bd=cs.getPropertyValue('--bd').trim(),sf2=cs.getPropertyValue('--sf2').trim(),sfc=cs.getPropertyValue('--sf').trim()||'#fff',mu=cs.getPropertyValue('--mu').trim(),tx=cs.getPropertyValue('--tx').trim(),ac=cs.getPropertyValue('--ac').trim();
 cx.clearRect(0,0,w,h);cx.fillStyle=sf2;cx.fillRect(0,0,w,HH);cx.fillRect(0,0,RHW,h);
 cx.strokeStyle=bd;cx.lineWidth=.5;cx.font='13px Inter,sans-serif';cx.textBaseline='middle';
-const sr=Math.max(0,Math.floor((st-HH)/RH)),sc=Math.max(0,Math.floor((sl-RHW)/CW));
-const er=Math.min(S.rows,sr+Math.ceil(h/RH)+2),ec=Math.min(S.cols,sc+Math.ceil(w/CW)+2);
-const cfRules=sh().cf||[];
+let sr=0;while(sr<S.rows-1&&ryp(sr+1)<=st)sr++;let er=sr;while(er<S.rows&&ryp(er)<st+h)er++;
+let sc=0;while(sc<S.cols-1&&cxp(sc+1)<=sl)sc++;let ec=sc;while(ec<S.cols&&cxp(ec)<sl+w)ec++;
+const cfRules=sh().cf||[],merges=sh().m||[],cov=new Set();
+merges.forEach(m=>{for(let r=m.r1;r<=m.r2;r++)for(let c=m.c1;c<=m.c2;c++)cov.add(r+','+c)});
 cx.save();cx.beginPath();cx.rect(0,HH,w,h);cx.clip();
-for(let r=sr;r<er;r++){const y=HH+r*RH-st;cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(r+1,RHW/2,y+RH/2);
-for(let c=sc;c<ec;c++){const x=RHW+c*CW-sl;cx.strokeRect(x,y,CW,RH);
-// Hover highlight
-if(hover.r===r&&hover.c===c){cx.fillStyle='rgba(22,163,74,.07)';cx.fillRect(x+1,y+1,CW-2,RH-2)}
-const k=L(c)+(r+1),cl=cell(k);
-if(cl&&cl.v!==''&&cl.v!=null){const v=value(k,new Set());
-// CF background
-let bgColor=null;if(typeof v==='number'){for(const cf of cfRules){const hit=cf.op==='<'?v<cf.val:cf.op==='>'?v>cf.val:v===cf.val;if(hit){bgColor=cf.color;break}}}
-if(bgColor){cx.fillStyle=bgColor;cx.fillRect(x+1,y+1,CW-2,RH-2)}
-cx.fillStyle=tx;cx.font=(cl.b?'bold ':'')+(cl.i?'italic ':'')+'13px Inter';cx.textAlign=typeof v==='number'?'right':'left';
-cx.fillText(typeof v==='string'&&v[0]==='#'?v:nf(v,cl.f),typeof v==='number'?x+CW-6:x+6,y+RH/2,CW-12)}}}
+for(let r=sr;r<er;r++){const hg=rh(r);if(!hg)continue;const y=ryp(r)-st;cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(r+1,RHW/2,y+hg/2);
+for(let c=sc;c<ec;c++){if(cov.has(r+','+c))continue;const x=cxp(c)-sl,cw=cwd(c);cx.strokeStyle=bd;cx.strokeRect(x,y,cw,hg);
+if(hover.r===r&&hover.c===c){cx.fillStyle='rgba(22,163,74,.07)';cx.fillRect(x+1,y+1,cw-2,hg-2)}
+paintCell(r,c,x,y,cw,hg,tx,cfRules)}}
+merges.forEach(m=>{if(m.r2<sr||m.r1>=er||m.c2<sc||m.c1>=ec)return;const x=cxp(m.c1)-sl,y=ryp(m.r1)-st,mw=GX[m.c2+1]-GX[m.c1],mh=GY[m.r2+1]-GY[m.r1];if(!mh)return;
+cx.fillStyle=sfc;cx.fillRect(x,y,mw,mh);cx.strokeStyle=bd;cx.strokeRect(x,y,mw,mh);paintCell(m.r1,m.c1,x,y,mw,mh,tx,cfRules)});
 cx.restore();
-cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';for(let c=sc;c<ec;c++){cx.fillText(L(c),RHW+c*CW-sl+CW/2,HH/2)}
-if(sh().freeze&&st>0){cx.fillStyle=sf2;cx.fillRect(0,HH,RHW,RH);cx.fillStyle=cs.getPropertyValue('--sf').trim()||'#fff';cx.fillRect(RHW,HH,w-RHW,RH);cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(1,RHW/2,HH+RH/2);
-for(let c=sc;c<ec;c++){const x=RHW+c*CW-sl,kk=L(c)+'1',cl=cell(kk);cx.strokeStyle=bd;cx.strokeRect(x,HH,CW,RH);
-if(cl&&cl.v!==''&&cl.v!=null){const v=value(kk,new Set());cx.fillStyle=tx;cx.font=(cl.b?'bold ':'')+(cl.i?'italic ':'')+'13px Inter';cx.textAlign=typeof v==='number'?'right':'left';cx.fillText(typeof v==='string'&&v[0]==='#'?v:nf(v,cl.f),typeof v==='number'?x+CW-6:x+6,HH+RH/2,CW-12)}}}
+cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';for(let c=sc;c<ec;c++){cx.fillText(L(c),cxp(c)-sl+cwd(c)/2,HH/2)}
+if(sh().freeze&&st>0){cx.fillStyle=sf2;cx.fillRect(0,HH,RHW,RH);cx.fillStyle=sfc;cx.fillRect(RHW,HH,w-RHW,RH);cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(1,RHW/2,HH+RH/2);
+for(let c=sc;c<ec;c++){const x=cxp(c)-sl,cw=cwd(c);cx.strokeStyle=bd;cx.strokeRect(x,HH,cw,RH);paintCell(0,c,x,HH,cw,RH,tx,cfRules)}}
 // Selection overlay
 const r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c);
-const sx=RHW+c1*CW-sl,sy=HH+r1*RH-st,sw=(c2-c1+1)*CW,shh=(r2-r1+1)*RH;
+const sx=cxp(c1)-sl,sy=ryp(r1)-st,sw=GX[c2+1]-GX[c1],shh=GY[r2+1]-GY[r1];
 cx.strokeStyle=ac;cx.lineWidth=2;cx.strokeRect(sx,sy,sw,shh);cx.fillStyle='rgba(22,163,74,.10)';cx.fillRect(sx,sy,sw,shh);
 // Fill handle
 cx.fillStyle=ac;cx.fillRect(sx+sw-4,sy+shh-4,8,8);cx.strokeStyle='#fff';cx.lineWidth=1;cx.strokeRect(sx+sw-4,sy+shh-4,8,8);
 updateRef()}
 grid.addEventListener('scroll',draw);window.addEventListener('resize',draw);
 // Hover tracking
-grid.addEventListener('mousemove',e=>{const r=grid.getBoundingClientRect();const x=e.clientX-r.left+grid.scrollLeft,y=e.clientY-r.top+grid.scrollTop;
+grid.addEventListener('mousemove',e=>{const {x,y}=xy(e);
+if(rz){grid.style.cursor='col-resize';return}
+grid.style.cursor=edgeAt(x,y)>=0?'col-resize':'';
 if(x<RHW||y<HH){if(hover.r!==-1){hover={r:-1,c:-1};draw()}return}
-const nc=Math.floor((x-RHW)/CW),nr=Math.floor((y-HH)/RH);
+const nc=colAt(x-RHW),nr=rowAt(y-HH);
 if(nr!==hover.r||nc!==hover.c){hover={r:nr,c:nc};draw()}});
 grid.addEventListener('mouseleave',()=>{hover={r:-1,c:-1};draw()});
-
-function hit(e){const r=grid.getBoundingClientRect();const x=e.clientX-r.left+grid.scrollLeft,y=e.clientY-r.top+grid.scrollTop;
-if(x<RHW||y<HH)return null;return{c:Math.floor((x-RHW)/CW),r:Math.floor((y-HH)/RH)}}
-grid.addEventListener('mousedown',e=>{if(editing)commit();const p=hit(e);if(!p||p.r>=S.rows||p.c>=S.cols)return;cur={...p};anc={...p};draw();grid.focus()});
+// Column resize by dragging the header border
+let rz=null;
+function xy(e){const r=grid.getBoundingClientRect();return{x:e.clientX-r.left+grid.scrollLeft,y:e.clientY-r.top+grid.scrollTop}}
+function edgeAt(x,y){if(y>=HH||x<RHW)return -1;geo();for(let c=0;c<S.cols;c++){if(Math.abs(x-cxp(c+1))<=4)return c}return -1}
+window.addEventListener('mousemove',e=>{if(!rz)return;const s=sh();s.w=s.w||{};s.w[rz.c]=Math.max(30,rz.w0+e.clientX-rz.x0);draw()});
+window.addEventListener('mouseup',()=>{if(rz){rz=null;save();draw()}});
+function hit(e){geo();const {x,y}=xy(e);
+if(x<RHW||y<HH)return null;if(x-RHW>=GX[S.cols]||y-HH>=GY[S.rows])return null;return{c:colAt(x-RHW),r:rowAt(y-HH)}}
+grid.addEventListener('mousedown',e=>{const {x,y}=xy(e);const ed=edgeAt(x,y);if(ed>=0){e.preventDefault();rz={c:ed,x0:e.clientX,w0:cwd(ed)};return}
+if(editing)commit();const p=hit(e);if(!p||p.r>=S.rows||p.c>=S.cols)return;cur={...p};anc={...p};draw();grid.focus()});
 grid.addEventListener('dblclick',e=>{const p=hit(e);if(!p||p.r>=S.rows||p.c>=S.cols)return;cur={...p};anc={...p};edit()});
 function edit(init){if(editing)return;const k=L(cur.c)+(cur.r+1),c=cell(k);
-const inp=document.createElement('input');inp.style.cssText=`position:absolute;left:${RHW+cur.c*CW-grid.scrollLeft}px;top:${HH+cur.r*RH-grid.scrollTop}px;width:${CW}px;height:${RH}px;border:2px solid var(--ac);padding:0 6px;font-size:16px;background:#fffbeb;z-index:10`;
+const inp=document.createElement('input');inp.style.cssText=`position:absolute;left:${cxp(cur.c)-grid.scrollLeft}px;top:${ryp(cur.r)-grid.scrollTop}px;width:${cwd(cur.c)}px;height:${Math.max(RH,rh(cur.r))}px;border:2px solid var(--ac);padding:0 6px;font-size:16px;background:#fffbeb;z-index:10`;
 inp.value=init!==undefined?init:(c?c.v:'');grid.appendChild(inp);inp.focus();if(init===undefined)inp.select();editing={inp,k};
 inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){commit();move(e.shiftKey?-1:1,0)}else if(e.key==='Tab'){e.preventDefault();commit();move(0,e.shiftKey?-1:1)}else if(e.key==='Escape'){editing=null;inp.remove();draw();grid.focus()}};
 inp.onblur=()=>{if(editing)commit()}}
 function commit(){if(!editing)return;const{inp,k}=editing,v=inp.value;editing=null;inp.remove();snap();
 if(v==='')delete sh().c[k];else sh().c[k]={v,...(sh().c[k]||{})};
 check(k,v);log(k+' → '+(v||'(kosong)'));save();draw();grid.focus()}
-function move(dr,dc,keep){cur.r=Math.max(0,Math.min(S.rows-1,cur.r+dr));cur.c=Math.max(0,Math.min(S.cols-1,cur.c+dc));if(!keep)anc={...cur};
-const y=HH+cur.r*RH,x=RHW+cur.c*CW,st=grid.scrollTop,sl=grid.scrollLeft,vh=grid.clientHeight,vw=grid.clientWidth;
-if(y<st+HH)grid.scrollTop=y-HH;if(y+RH>st+vh)grid.scrollTop=y+RH-vh;if(x<sl+RHW)grid.scrollLeft=x-RHW;if(x+CW>sl+vw)grid.scrollLeft=x+CW-vw;draw()}
+function move(dr,dc,keep){geo();cur.r=Math.max(0,Math.min(S.rows-1,cur.r+dr));cur.c=Math.max(0,Math.min(S.cols-1,cur.c+dc));
+if(dr)while(cur.r>0&&cur.r<S.rows-1&&!rh(cur.r))cur.r+=Math.sign(dr);
+if(!keep)anc={...cur};
+const y=ryp(cur.r),x=cxp(cur.c),hg=rh(cur.r),wd=cwd(cur.c),st=grid.scrollTop,sl=grid.scrollLeft,vh=grid.clientHeight,vw=grid.clientWidth;
+if(y<st+HH)grid.scrollTop=y-HH;if(y+hg>st+vh)grid.scrollTop=y+hg-vh;if(x<sl+RHW)grid.scrollLeft=x-RHW;if(x+wd>sl+vw)grid.scrollLeft=x+wd-vw;draw()}
 function updateRef(){const r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c);
 $('#ref').textContent=L(cur.c)+(cur.r+1)+(r1!==r2||c1!==c2?':'+L(c2)+(r2+1):'');
 const c=cell(L(cur.c)+(cur.r+1));if(!editing)$('#fxi').value=c?c.v:'';
@@ -509,6 +525,23 @@ async function gabungSheet(){
   save();renderSheets();draw();panel();log('gabung sheet');toast(outRow+' baris digabung');
 }
 $('#mergeBtn').onclick=gabungSheet;
+async function filterCol(){const s=sh();
+const inp=await ask('Filter baris','Kolom (contoh: A)','A','Teks yang dicari (kosongkan untuk hapus filter)','');
+if(inp===null)return;const col=inp[0].toUpperCase().replace(/\s/g,''),q=inp[1].trim().toLowerCase();
+if(!/^[A-Z]{1,3}$/.test(col)||C(col)>=S.cols){toast('Kolom tidak valid');return}
+const ci=C(col);s.hid={};
+if(q!==''){const {lr}=bounds(s);for(let r=1;r<lr;r++){const v=value(L(ci)+(r+1),new Set());const str=(v==null?'':String(v)).toLowerCase();if(!str.includes(q))s.hid[r]=true}}
+geo();save();draw();toast(q===''?'Filter dihapus':'Filter: kolom '+col+' berisi "'+inp[1].trim()+'"')}
+$('#filtBtn').onclick=filterCol;
+function mergeSel(){const r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c);
+if(r1===r2&&c1===c2){toast('Pilih lebih dari satu sel');return}
+snap();const s=sh();s.m=s.m||[];
+const same=s.m.find(m=>m.r1===r1&&m.c1===c1&&m.r2===r2&&m.c2===c2);
+if(same){s.m=s.m.filter(m=>m!==same);save();draw();log('pisah sel');return}
+s.m=s.m.filter(m=>!(m.r1<=r2&&m.r2>=r1&&m.c1<=c2&&m.c2>=c1));
+selRange((r,c,k)=>{if(r===r1&&c===c1)return;delete s.c[k]});
+s.m.push({r1,c1,r2,c2});save();draw();log('gabung sel '+L(c1)+(r1+1)+':'+L(c2)+(r2+1))}
+$('#mcBtn').onclick=mergeSel;
 
 $('#frzBtn').onclick=()=>{const s=sh();s.freeze=!s.freeze;save();draw();toast(s.freeze?'Header dibekukan':'Header dilepas')};
 
