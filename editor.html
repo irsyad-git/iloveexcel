@@ -79,11 +79,11 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
   <button class="b" id="cfBtn" data-i18n="btn_cf">🎨 CF</button>
   <button class="b" id="pivotBtn" data-i18n="btn_pivot">📊 Pivot</button>
   <button class="b" id="find" data-i18n="btn_find">Cari</button><button class="b" id="sortBtn" title="Urutkan">⇅ Urutkan</button>
-  <button class="b" id="imp" data-i18n="btn_imp">Import</button>
+  <button class="b" id="imp" data-i18n="btn_imp">Buka file</button>
   <button class="b" id="dupBtn" title="Hapus baris duplikat">🧹 Duplikat</button>
   <button class="b" id="mergeBtn" title="Gabung semua sheet">🗂 Gabung sheet</button>
   <button class="b" id="frzBtn" title="Bekukan baris header">❄ Freeze</button>
-  <button class="b" id="exp" data-i18n="btn_exp">Export</button>
+  <button class="b" id="exp" data-i18n="btn_exp">Simpan sebagai</button>
   <span class="sp"></span>
   <div class="lang-group" id="langGroup">
     <button class="lang-btn active" data-lang="id">ID</button>
@@ -150,7 +150,7 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 /* ========== i18n (4 Languages) ========== */
 const I18N={
-id:{nav_feedback:"Feedback",fmt_def:"Format",fmt_date:"Tanggal",btn_find:"Cari",btn_imp:"Import",btn_exp:"Export",btn_cf:"🎨 CF",btn_pivot:"📊 Pivot",
+id:{nav_feedback:"Feedback",fmt_def:"Format",fmt_date:"Tanggal",btn_find:"Cari",btn_imp:"Buka file",btn_exp:"Simpan sebagai",btn_cf:"🎨 CF",btn_pivot:"📊 Pivot",
 ai_ph:"✨ total kolom C · rata-rata B",tab_audit:"Audit",tab_rules:"Rules",tab_cf:"Format",tab_stats:"Info",
 rule_title:"Rule otomatis",rule_col:"Jika nilai kolom",rule_op:"Operator",rule_val:"Ambang",rule_msg:"Maka tampilkan",
 btn_cancel:"Batal",btn_save:"Simpan",btn_apply:"Terapkan",btn_copy:"Copy",btn_dl:"Unduh",
@@ -160,7 +160,7 @@ exp_title:"Export",exp_fmt:"Format",exp_sep:"Pemisah",
 fb_title:"Kirim feedback",fb_name:"Nama (opsional)",fb_msg:"Pesan",btn_send:"Kirim",
 ready:"Siap · ketik langsung, Enter turun",copied:"Disalin",pasted:"Ditempel",undone:"Undo",redone:"Redo",
 imported:"File dibuka",rule_saved:"Rule disimpan",formula_made:"Rumus dibuat",no_num:"Tidak ada angka",sheet:"Sheet",cf_applied:"Format diterapkan",no_data:"Tidak ada data"},
-en:{nav_feedback:"Feedback",fmt_def:"Format",fmt_date:"Date",btn_find:"Find",btn_imp:"Import",btn_exp:"Export",btn_cf:"🎨 CF",btn_pivot:"📊 Pivot",
+en:{nav_feedback:"Feedback",fmt_def:"Format",fmt_date:"Date",btn_find:"Find",btn_imp:"Open file",btn_exp:"Save as",btn_cf:"🎨 CF",btn_pivot:"📊 Pivot",
 ai_ph:"✨ total column C · average B",tab_audit:"Audit",tab_rules:"Rules",tab_cf:"Format",tab_stats:"Info",
 rule_title:"Automation rule",rule_col:"If column value",rule_op:"Operator",rule_val:"Threshold",rule_msg:"Then show",
 btn_cancel:"Cancel",btn_save:"Save",btn_apply:"Apply",btn_copy:"Copy",btn_dl:"Download",
@@ -170,7 +170,7 @@ exp_title:"Export",exp_fmt:"Format",exp_sep:"Delimiter",
 fb_title:"Send feedback",fb_name:"Name (optional)",fb_msg:"Message",btn_send:"Send",
 ready:"Ready · type directly, Enter moves down",copied:"Copied",pasted:"Pasted",undone:"Undo",redone:"Redo",
 imported:"File opened",rule_saved:"Rule saved",formula_made:"Formula created",no_num:"No numbers",sheet:"Sheet",cf_applied:"Format applied",no_data:"No data"},
-zh:{nav_feedback:"反馈",fmt_def:"格式",fmt_date:"日期",btn_find:"查找",btn_imp:"导入",btn_exp:"导出",btn_cf:"🎨 条件",btn_pivot:"📊 透视",
+zh:{nav_feedback:"反馈",fmt_def:"格式",fmt_date:"日期",btn_find:"查找",btn_imp:"打开文件",btn_exp:"另存为",btn_cf:"🎨 条件",btn_pivot:"📊 透视",
 ai_ph:"✨ C列总计 · B列平均",tab_audit:"审计",tab_rules:"规则",tab_cf:"格式",tab_stats:"信息",
 rule_title:"自动规则",rule_col:"如果列值",rule_op:"运算符",rule_val:"阈值",rule_msg:"则显示",
 btn_cancel:"取消",btn_save:"保存",btn_apply:"应用",btn_copy:"复制",btn_dl:"下载",
@@ -180,7 +180,7 @@ exp_title:"导出",exp_fmt:"格式",exp_sep:"分隔符",
 fb_title:"发送反馈",fb_name:"姓名（可选）",fb_msg:"消息",btn_send:"发送",
 ready:"就绪 · 直接输入，Enter下移",copied:"已复制",pasted:"已粘贴",undone:"撤销",redone:"重做",
 imported:"文件已打开",rule_saved:"规则已保存",formula_made:"公式已创建",no_num:"无数字",sheet:"工作表",cf_applied:"格式已应用",no_data:"无数据"},
-ja:{nav_feedback:"フィードバック",fmt_def:"書式",fmt_date:"日付",btn_find:"検索",btn_imp:"インポート",btn_exp:"エクスポート",btn_cf:"🎨 条件",btn_pivot:"📊 ピボット",
+ja:{nav_feedback:"フィードバック",fmt_def:"書式",fmt_date:"日付",btn_find:"検索",btn_imp:"ファイルを開く",btn_exp:"名前を付けて保存",btn_cf:"🎨 条件",btn_pivot:"📊 ピボット",
 ai_ph:"✨ C列合計 · B列平均",tab_audit:"監査",tab_rules:"ルール",tab_cf:"書式",tab_stats:"情報",
 rule_title:"自動ルール",rule_col:"列の値が",rule_op:"演算子",rule_val:"閾値",rule_msg:"表示メッセージ",
 btn_cancel:"キャンセル",btn_save:"保存",btn_apply:"適用",btn_copy:"コピー",btn_dl:"ダウンロード",
@@ -348,9 +348,11 @@ $('#fmt').onchange=e=>{snap();selRange((r,c,k)=>{const o=cell(k)||{};o.f=e.targe
 /* IMPORT/EXPORT */
 $('#imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv';i.onchange=async()=>{const f=i.files[0];if(!f)return;
 const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});snap();
-S.sheets=wb.SheetNames.map(n=>{const c={},ws=wb.Sheets[n],rg=XLSX.utils.decode_range(ws['!ref']||'A1');
+const fresh=wb.SheetNames.map(n=>{const c={},ws=wb.Sheets[n],rg=XLSX.utils.decode_range(ws['!ref']||'A1');
 for(let r=rg.s.r;r<=rg.e.r;r++)for(let cc=rg.s.c;cc<=rg.e.c;cc++){const cl=ws[XLSX.utils.encode_cell({r,c:cc})];if(!cl)continue;c[L(cc)+(r+1)]={v:cl.f?'='+cl.f:(cl.v??'')}}return{n,c,cf:[],rules:[]}});
-S.a=0;save();renderSheets();draw();panel();log('Import '+f.name);toast(t('imported'))};i.click()};
+if(S.sheets.length===1&&!Object.keys(S.sheets[0].c).length)S.sheets=[];
+const used=new Set(S.sheets.map(x=>x.n));fresh.forEach(x=>{let nm=x.n,k=2;while(used.has(nm))nm=x.n+' ('+(k++)+')';used.add(nm);x.n=nm});
+S.sheets.push(...fresh);S.a=S.sheets.length-fresh.length;cache=new Map();save();renderSheets();draw();panel();log('Buka '+f.name);toast(t('imported'))};i.click()};
 $('#exp').onclick=()=>$('#mExp').classList.add('on');
 $('#eGo').onclick=()=>{const wb=XLSX.utils.book_new();S.sheets.forEach(s=>{const ws={};let mr=0,mc=0;Object.keys(s.c).forEach(k=>{const c=C(k.match(/[A-Z]+/)[0]),r=+k.match(/\d+/)[0]-1;mr=Math.max(mr,r);mc=Math.max(mc,c)});
 for(let r=0;r<=mr;r++)for(let c=0;c<=mc;c++){const k=L(c)+(r+1),cl=s.c[k];if(!cl||cl.v==='')continue;const a=XLSX.utils.encode_cell({r,c});
