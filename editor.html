@@ -260,6 +260,7 @@ cx.strokeStyle=bd;cx.lineWidth=.5;cx.font='13px Inter,sans-serif';cx.textBaselin
 const sr=Math.max(0,Math.floor((st-HH)/RH)),sc=Math.max(0,Math.floor((sl-RHW)/CW));
 const er=Math.min(S.rows,sr+Math.ceil(h/RH)+2),ec=Math.min(S.cols,sc+Math.ceil(w/CW)+2);
 const cfRules=sh().cf||[];
+cx.save();cx.beginPath();cx.rect(0,HH,w,h);cx.clip();
 for(let r=sr;r<er;r++){const y=HH+r*RH-st;cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(r+1,RHW/2,y+RH/2);
 for(let c=sc;c<ec;c++){const x=RHW+c*CW-sl;cx.strokeRect(x,y,CW,RH);
 // Hover highlight
@@ -271,8 +272,9 @@ let bgColor=null;if(typeof v==='number'){for(const cf of cfRules){const hit=cf.o
 if(bgColor){cx.fillStyle=bgColor;cx.fillRect(x+1,y+1,CW-2,RH-2)}
 cx.fillStyle=tx;cx.font=(cl.b?'bold ':'')+(cl.i?'italic ':'')+'13px Inter';cx.textAlign=typeof v==='number'?'right':'left';
 cx.fillText(typeof v==='string'&&v[0]==='#'?v:nf(v,cl.f),typeof v==='number'?x+CW-6:x+6,y+RH/2,CW-12)}}}
+cx.restore();
 cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';for(let c=sc;c<ec;c++){cx.fillText(L(c),RHW+c*CW-sl+CW/2,HH/2)}
-if(sh().freeze&&st>0){cx.fillStyle=cs.getPropertyValue('--sf').trim()||'#fff';cx.fillRect(RHW,HH,w-RHW,RH);cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(1,RHW/2,HH+RH/2);
+if(sh().freeze&&st>0){cx.fillStyle=sf2;cx.fillRect(0,HH,RHW,RH);cx.fillStyle=cs.getPropertyValue('--sf').trim()||'#fff';cx.fillRect(RHW,HH,w-RHW,RH);cx.fillStyle=mu;cx.font='11px Inter';cx.textAlign='center';cx.fillText(1,RHW/2,HH+RH/2);
 for(let c=sc;c<ec;c++){const x=RHW+c*CW-sl,kk=L(c)+'1',cl=cell(kk);cx.strokeStyle=bd;cx.strokeRect(x,HH,CW,RH);
 if(cl&&cl.v!==''&&cl.v!=null){const v=value(kk,new Set());cx.fillStyle=tx;cx.font=(cl.b?'bold ':'')+(cl.i?'italic ':'')+'13px Inter';cx.textAlign=typeof v==='number'?'right':'left';cx.fillText(typeof v==='string'&&v[0]==='#'?v:nf(v,cl.f),typeof v==='number'?x+CW-6:x+6,HH+RH/2,CW-12)}}}
 // Selection overlay
