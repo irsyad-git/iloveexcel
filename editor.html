@@ -84,7 +84,7 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
   <div class="dd" id="ddFile"><button class="b" data-dd="ddFile">📁 File ▾</button>
     <div class="dd-menu"><button class="b" id="imp" data-i18n="btn_imp">Buka file</button><button class="b" id="exp" data-i18n="btn_exp">Simpan sebagai</button></div></div>
   <div class="dd" id="ddData"><button class="b" data-dd="ddData">🧰 Data ▾</button>
-    <div class="dd-menu"><button class="b" id="pivotBtn" data-i18n="btn_pivot">📊 Pivot</button><button class="b" id="dupBtn" title="Hapus baris duplikat">🧹 Duplikat</button><button class="b" id="mergeBtn" title="Gabung semua sheet">🗂 Gabung sheet</button><button class="b" id="frzBtn" title="Bekukan baris header">❄ Freeze</button><button class="b" id="filtBtn" title="Filter baris menurut kolom (kosongkan teks untuk hapus)">🔎 Filter</button><button class="b" id="mcBtn" title="Gabung atau pisah sel yang dipilih">🔲 Gabung sel</button></div></div>
+    <div class="dd-menu"><button class="b" id="pivotBtn" data-i18n="btn_pivot">📊 Pivot</button><button class="b" id="dupBtn" title="Hapus baris duplikat">🧹 Duplikat</button><button class="b" id="mergeBtn" title="Gabung semua sheet">🗂 Gabung sheet</button><button class="b" id="frzBtn" title="Bekukan baris header">❄ Freeze</button><button class="b" id="filtBtn" title="Filter baris menurut kolom (kosongkan teks untuk hapus)">🔎 Filter</button><button class="b" id="mcBtn" title="Gabung atau pisah sel yang dipilih">🔲 Gabung sel</button><button class="b" id="chBtn" title="Buat chart dari sel yang dipilih">📈 Chart</button></div></div>
   <div class="lang-group" id="langGroup">
     <button class="lang-btn active" data-lang="id">ID</button>
     <button class="lang-btn" data-lang="en">EN</button>
@@ -139,6 +139,7 @@ canvas{position:absolute;top:0;left:0;pointer-events:none}#sp{position:absolute;
 <div class="row"><button class="b" data-close data-i18n="btn_cancel">Batal</button><button class="b p" id="eGo" data-i18n="btn_dl">Unduh</button></div></div></div>
 
 <div class="mo" id="mAsk"><div><h3 id="askT"></h3><div class="fg"><label id="askL1"></label><input id="askI1"></div><div class="fg" id="askG2" style="display:none"><label id="askL2"></label><input id="askI2"></div><div class="row"><button type="button" class="b" id="askNo">Batal</button><button class="b p" type="button" id="askOk">OK</button></div></div></div>
+<div class="mo" id="mChart"><div style="max-width:640px;width:100%"><h3 id="chT"></h3><div id="chB"></div><div class="row"><button class="b p" type="button" id="chX">Tutup</button></div></div></div>
 <div class="mo" id="mFb"><div><h3 data-i18n="fb_title">Kirim feedback</h3>
 <form id="fbForm" action="https://formsubmit.co/contact@alastic.id" method="POST">
 <input type="hidden" name="_subject" value="[iLoveExcel] Feedback"><input type="hidden" name="_captcha" value="false"><input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none">
@@ -542,6 +543,53 @@ s.m=s.m.filter(m=>!(m.r1<=r2&&m.r2>=r1&&m.c1<=c2&&m.c2>=c1));
 selRange((r,c,k)=>{if(r===r1&&c===c1)return;delete s.c[k]});
 s.m.push({r1,c1,r2,c2});save();draw();log('gabung sel '+L(c1)+(r1+1)+':'+L(c2)+(r2+1))}
 $('#mcBtn').onclick=mergeSel;
+const PAL=['#16a34a','#2563eb','#f59e0b','#dc2626','#7c3aed','#0891b2'];
+const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const fmtN=v=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:1});
+function chartSVG(type,labels,series,names){const W=600,H=320,P=44,n=labels.length;const all=series.flat();
+let g='';
+if(type==='pie'){const tot=series[0].reduce((a,b)=>a+Math.max(0,b),0)||1;let a0=-Math.PI/2;const cx=190,cy=H/2,R=110;
+ series[0].forEach((v,i)=>{const f=Math.max(0,v)/tot;if(f<=0)return;const col=PAL[i%PAL.length];
+  if(f>=.9999){g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col}"/>`;return}
+  const a1=a0+f*2*Math.PI,x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+  g+=`<path d="M${cx},${cy} L${x0},${y0} A${R},${R} 0 ${f>.5?1:0} 1 ${x1},${y1} Z" fill="${col}"/>`;a0=a1});
+ labels.forEach((l,i)=>{const pct=(Math.max(0,series[0][i])/tot*100).toFixed(1);g+=`<rect x="330" y="${60+i*22}" width="12" height="12" fill="${PAL[i%PAL.length]}"/><text x="348" y="${71+i*22}" font-size="12" fill="currentColor">${esc(l)} (${pct}%)</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="color:var(--tx)">${g}</svg>`}
+const mx=Math.max(0,...all),mn=Math.min(0,...all),span=(mx-mn)||1,iw=W-P*2,ih=H-P*2,y=v=>P+ih-(v-mn)/span*ih,zy=y(0),gw=iw/n;
+for(let t=0;t<=4;t++){const v=mn+span*t/4,yy=y(v);g+=`<line x1="${P}" y1="${yy}" x2="${W-P}" y2="${yy}" stroke="currentColor" stroke-opacity=".12"/><text x="${P-6}" y="${yy+4}" font-size="11" text-anchor="end" fill="currentColor">${fmtN(v)}</text>`}
+labels.forEach((l,i)=>{g+=`<text x="${P+gw*i+gw/2}" y="${H-P+16}" font-size="11" text-anchor="middle" fill="currentColor">${esc(l)}</text>`});
+series.forEach((sv,si)=>{const col=PAL[si%PAL.length];
+ if(type==='bar'){const bw=gw*0.8/series.length;sv.forEach((v,i)=>{const x=P+gw*i+gw*0.1+bw*si,yy=y(v);g+=`<rect x="${x}" y="${Math.min(yy,zy)}" width="${bw}" height="${Math.abs(yy-zy)}" fill="${col}"/>`})}
+ else{g+=`<polyline points="${sv.map((v,i)=>(P+gw*i+gw/2)+','+y(v)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5"/>`;sv.forEach((v,i)=>{g+=`<circle cx="${P+gw*i+gw/2}" cy="${y(v)}" r="3.5" fill="${col}"/>`})}});
+if(series.length>1)names.forEach((nm,si)=>{g+=`<rect x="${P+si*120}" y="8" width="12" height="12" fill="${PAL[si%PAL.length]}"/><text x="${P+si*120+18}" y="18" font-size="12" fill="currentColor">${esc(nm)}</text>`});
+return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="color:var(--tx)">${g}</svg>`}
+async function chartSel(){
+ const r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c);
+ if(r1===r2&&c1===c2){toast('Pilih rentang sel dulu (kolom label + kolom angka)');return}
+ const val=(r,c)=>value(L(c)+(r+1),new Set());
+ const isNum=v=>typeof v==='number';
+ let labels=[],series=[],names=[],start=r1;
+ if(c1===c2){for(let r=r1;r<=r2;r++){labels.push(String(r-r1+1));}
+  series=[[]];for(let r=r1;r<=r2;r++)series[0].push(isNum(val(r,c1))?val(r,c1):0);names=['Nilai'];}
+ else{
+  const hdr=[];for(let c=c1+1;c<=c2;c++)hdr.push(val(r1,c));
+  if(hdr.every(v=>v!==''&&v!=null&&!isNum(v))){names=hdr.map(String);start=r1+1}
+  else names=Array.from({length:c2-c1},(_,i)=>'Seri '+(i+1));
+  for(let r=start;r<=r2;r++){const lb=val(r,c1);labels.push(lb===''||lb==null?String(r+1):String(lb))}
+  for(let c=c1+1;c<=c2;c++){const sv=[];for(let r=start;r<=r2;r++){const v=val(r,c);sv.push(isNum(v)?v:0)}series.push(sv)}
+ }
+ if(!labels.length){toast('Tidak ada data');return}
+ const inp=await ask('Buat chart','Jenis chart (bar, line, atau pie)','bar');
+ if(inp===null)return;
+ const type=inp.trim().toLowerCase();
+ if(!['bar','line','pie'].includes(type)){toast('Jenis harus bar, line, atau pie');return}
+ if(type==='pie'&&series.length>1)series=[series[0]];
+ $('#chT').textContent=type==='bar'?'Chart batang':type==='line'?'Chart garis':'Chart pie';
+ $('#chB').innerHTML=chartSVG(type,labels,series,names);
+ $('#mChart').classList.add('on');
+}
+$('#chBtn').onclick=chartSel;
+$('#chX').onclick=()=>$('#mChart').classList.remove('on');
 
 $('#frzBtn').onclick=()=>{const s=sh();s.freeze=!s.freeze;save();draw();toast(s.freeze?'Header dibekukan':'Header dilepas')};
 
