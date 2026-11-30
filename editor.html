@@ -401,6 +401,7 @@ $('#pvCopy').onclick=()=>{const rows=[[$('#pvGroup').value,$('#pvAgg').value.toU
 function ask(title,l1,v1='',l2=null,v2=''){return new Promise(res=>{$('#askT').textContent=title;$('#askL1').textContent=l1;$('#askI1').value=v1;const g=$('#askG2');g.style.display=l2?'':'none';if(l2){$('#askL2').textContent=l2;$('#askI2').value=v2}$('#mAsk').classList.add('on');setTimeout(()=>$('#askI1').focus(),50);const done=v=>{$('#mAsk').classList.remove('on');$('#askOk').onclick=null;$('#askNo').onclick=null;$('#askI1').onkeydown=null;res(v)};$('#askOk').onclick=()=>done(l2?[$('#askI1').value,$('#askI2').value]:($('#askI1').value||null));$('#askNo').onclick=()=>done(null);$('#askI1').onkeydown=e=>{if(e.key==='Enter')$('#askOk').click()}})}
 let sortDesc=false;
 function sortRows(){
+  if(Object.keys(sh().hid||{}).length){sh().hid={};toast('Filter dihapus karena baris diurutkan')}
   let r1=Math.min(anc.r,cur.r),r2=Math.max(anc.r,cur.r),c1=Math.min(anc.c,cur.c),c2=Math.max(anc.c,cur.c),skipHeader=false;
   if(r1===r2&&c1===c2){
     let lastR=0,lastC=0;
@@ -474,6 +475,7 @@ F.REPT=a=>String(a[0]??'').repeat(Math.max(0,num(a[1])));
 function bounds(sheet){let lr=0,lc=0;Object.keys(sheet.c).forEach(k=>{const m=k.match(/^([A-Z]+)(\d+)$/);if(!m)return;lr=Math.max(lr,+m[2]);lc=Math.max(lc,C(m[1]))});return{lr,lc}}
 
 async function dedupe(){
+  if(Object.keys(sh().hid||{}).length){sh().hid={}}
   const s=sh(),{lr,lc}=bounds(s);
   if(lr<3){toast('Data terlalu sedikit');return}
   const def=Array.from({length:lc+1},(_,i)=>L(i)).join(',');
@@ -541,6 +543,8 @@ snap();const s=sh();s.m=s.m||[];
 const same=s.m.find(m=>m.r1===r1&&m.c1===c1&&m.r2===r2&&m.c2===c2);
 if(same){s.m=s.m.filter(m=>m!==same);save();draw();log('pisah sel');return}
 s.m=s.m.filter(m=>!(m.r1<=r2&&m.r2>=r1&&m.c1<=c2&&m.c2>=c1));
+let lost=0;selRange((r,c,k)=>{if(r===r1&&c===c1)return;if(cell(k)&&cell(k).v!==''&&cell(k).v!=null)lost++});
+if(lost&&!confirm('Gabung sel akan menghapus '+lost+' nilai di luar sel kiri atas. Lanjutkan?'))return;
 selRange((r,c,k)=>{if(r===r1&&c===c1)return;delete s.c[k]});
 s.m.push({r1,c1,r2,c2});save();draw();log('gabung sel '+L(c1)+(r1+1)+':'+L(c2)+(r2+1))}
 $('#mcBtn').onclick=mergeSel;
