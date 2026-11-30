@@ -297,11 +297,11 @@ grid.addEventListener('dblclick',e=>{const p=hit(e);if(!p||p.r>=S.rows||p.c>=S.c
 function edit(init){if(editing)return;const k=L(cur.c)+(cur.r+1),c=cell(k);
 const inp=document.createElement('input');inp.style.cssText=`position:absolute;left:${RHW+cur.c*CW-grid.scrollLeft}px;top:${HH+cur.r*RH-grid.scrollTop}px;width:${CW}px;height:${RH}px;border:2px solid var(--ac);padding:0 6px;font-size:16px;background:#fffbeb;z-index:10`;
 inp.value=init!==undefined?init:(c?c.v:'');grid.appendChild(inp);inp.focus();if(init===undefined)inp.select();editing={inp,k};
-inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){commit();move(e.shiftKey?-1:1,0)}else if(e.key==='Tab'){e.preventDefault();commit();move(0,e.shiftKey?-1:1)}else if(e.key==='Escape'){editing=null;inp.remove();draw()}};
+inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){commit();move(e.shiftKey?-1:1,0)}else if(e.key==='Tab'){e.preventDefault();commit();move(0,e.shiftKey?-1:1)}else if(e.key==='Escape'){editing=null;inp.remove();draw();grid.focus()}};
 inp.onblur=()=>{if(editing)commit()}}
 function commit(){if(!editing)return;const{inp,k}=editing,v=inp.value;editing=null;inp.remove();snap();
 if(v==='')delete sh().c[k];else sh().c[k]={v,...(sh().c[k]||{})};
-check(k,v);log(k+' → '+(v||'(kosong)'));save();draw()}
+check(k,v);log(k+' → '+(v||'(kosong)'));save();draw();grid.focus()}
 function move(dr,dc,keep){cur.r=Math.max(0,Math.min(S.rows-1,cur.r+dr));cur.c=Math.max(0,Math.min(S.cols-1,cur.c+dc));if(!keep)anc={...cur};
 const y=HH+cur.r*RH,x=RHW+cur.c*CW,st=grid.scrollTop,sl=grid.scrollLeft,vh=grid.clientHeight,vw=grid.clientWidth;
 if(y<st+HH)grid.scrollTop=y-HH;if(y+RH>st+vh)grid.scrollTop=y+RH-vh;if(x<sl+RHW)grid.scrollLeft=x-RHW;if(x+CW>sl+vw)grid.scrollLeft=x+CW-vw;draw()}
